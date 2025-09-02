@@ -3,6 +3,7 @@ import FooterDePage from './components/Footers'
 import {Container} from 'react-bootstrap'
 import {Route, Routes, BrowserRouter} from 'react-router-dom'
 import BarreDeNavigation from './components/BarreDeNavigation'
+import Salons from './components/Salons'
 
 function App() {
 
@@ -13,7 +14,7 @@ function App() {
                 <Container>
                     <Routes>
                         <Route path="/" element={<h2>Home Page</h2>}/>
-                        <Route path="salons" element={<h2>Salons</h2>}/>
+                        <Route path="salons" element={<Salons/>}/>
                         <Route path="messages-privés" element={<h2>Messages-privé </h2>}/>
                         <Route path="profil" element={<h2>Profil</h2>}/>
                         <Route path="connection" element={<h2>Connection</h2>}/>
