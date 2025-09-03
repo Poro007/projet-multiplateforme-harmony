@@ -84,7 +84,7 @@ export default function Salons() {
         {
           id: Date.now() + 1,
           userId: "Elon Musk",
-          content: "Réponse automatique 👋",
+          content: "Réponse automatique !",
           date: new Date().toLocaleTimeString(),
         },
       ]);
@@ -93,7 +93,7 @@ export default function Salons() {
   };
 
   return (
-    <div style={{ display: "flex", height: "100vh" }}>
+    <div style={{ display: "flex", height: "100vh"}}>
       <aside
         style={{
           width: "250px",
@@ -171,7 +171,7 @@ export default function Salons() {
                     {m.date}
                   </span>
                 </div>
-                <div style={{ alignItems: "left" }}>{m.content}</div>
+                <div>{m.content}</div>
               </div>
             </div>
           ))}
