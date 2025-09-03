@@ -28,7 +28,8 @@ let win: BrowserWindow | null
 
 function createWindow() {
   win = new BrowserWindow({
-    icon: path.join(process.env.VITE_PUBLIC, 'electron-vite.svg'),
+    //icon par https://www.flaticon.com/free-icons/harmony Harmony icons created by Chanut-is-Industries - Flaticon
+    icon: path.join(process.env.VITE_PUBLIC, 'harmony.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.mjs'),
     },
@@ -45,6 +46,7 @@ function createWindow() {
     // win.loadFile('dist/index.html')
     win.loadFile(path.join(RENDERER_DIST, 'index.html'))
   }
+
 }
 
 // Quit when all windows are closed, except on macOS. There, it's common
