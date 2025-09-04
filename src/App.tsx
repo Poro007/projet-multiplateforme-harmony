@@ -4,6 +4,7 @@ import {Container} from 'react-bootstrap'
 import {Route, Routes, BrowserRouter} from 'react-router-dom'
 import BarreDeNavigation from './components/BarreDeNavigation'
 import Salons from './components/Salons'
+import DM from './components/DM'
 
 function App() {
 
@@ -15,7 +16,7 @@ function App() {
                     <Routes>
                         <Route path="/" element={<h2>Home Page</h2>}/>
                         <Route path="salons" element={<Salons/>}/>
-                        <Route path="messages-privés" element={<h2>Messages-privé </h2>}/>
+                        <Route path="messages-privés" element={<DM/>}/>
                         <Route path="profil" element={<h2>Profil</h2>}/>
                         <Route path="connection" element={<h2>Connection</h2>}/>
                     </Routes>
