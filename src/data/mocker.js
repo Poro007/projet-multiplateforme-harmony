@@ -6,11 +6,13 @@ const mockData = {
         {id: "3", name: "Bill Gates"},
         {id: "4", name: "Steve Jobs"},
     ],
+
     salons: [
         {id: "1", name: "Général"},
         {id: "2", name: "Projets"},
         {id: "3", name: "Random"},
     ],
+
     //les id principal sont les id des salons, comme ca on peut facilement récupérer les messages d'un salon
     messagesSalons: {
         "1": [
@@ -23,7 +25,7 @@ const mockData = {
         "3": [],
      },
 
-    dm[
+    dm: [
         // id = #dm, userId1 = user 1, userId2 = user 2, messages
         {id: 1, userId1: "1", userId2: "2", messages: [
             {id: 1, userId: "2", content: "Salut Tom", date: "10:15"},
@@ -33,7 +35,7 @@ const mockData = {
             {id: 3, userId: "3", content: "Hey Tom", date: "09:30"},
         ]},
         {id: 3, userId1: "1", userId2: "4", messages: []},
-    ]
+    ],
 }
 
 export default mockData;
