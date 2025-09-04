@@ -4,9 +4,16 @@ import {Container} from 'react-bootstrap'
 import {Route, Routes, BrowserRouter} from 'react-router-dom'
 import BarreDeNavigation from './components/BarreDeNavigation'
 import Salons from './components/Salons'
+import React, { useEffect } from 'react';
 import DM from './components/DM'
 
+
+  
 function App() {
+    useEffect(() => {
+        document.title = "Harmony";
+    }, []);
+
 
     return (
         <BrowserRouter>
