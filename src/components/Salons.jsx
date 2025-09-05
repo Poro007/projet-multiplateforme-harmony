@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 
-export default function Salons() {
+export default function Salons({user}) {
   const [users, setUsers] = useState([
-    { id: "me", name: "Alex", online: true },
+    { id: "me", name: user, online: true },
     { id: "Elon Musk", name: "Elon Musk", online: true },
   ]);
 
@@ -20,7 +20,7 @@ export default function Salons() {
     {
       id: 1,
       userId: "Elon Musk",
-      content: "Salut Alex",
+      content: "Salut",
       date: new Date(Date.now() - 1000 * 60 * 5).toLocaleTimeString(),
     },
     {
@@ -195,7 +195,7 @@ export default function Salons() {
             style={{ flex: 1, padding: "0.5rem" }}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            onFocus={() => setTypingUser("Alex")}
+            onFocus={() => setTypingUser(user)}
             onBlur={() => setTypingUser(null)}
             placeholder="Écrire un message..."
             onKeyDown={(e) => e.key === "Enter" && sendMessage(text)}
