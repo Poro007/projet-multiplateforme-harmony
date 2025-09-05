@@ -74,7 +74,7 @@ export default function Messenger() {
                         style={{
                             padding: "0.5rem",
                             cursor: "pointer",
-                            background: selectedUser === u.id ? "#f0f0f0" : "transparent",
+                            border: selectedUser === u.id ? "1px solid #ccc" : "transparent",
                         }}
                         onClick={() => setSelectedUser(u.id)}
                     >
@@ -100,7 +100,6 @@ export default function Messenger() {
                         >
                             <div
                                 style={{
-                                    background: m.userId === "me" ? "#DCF8C6" : "#FFF",
                                     border: "1px solid #ccc",
                                     borderRadius: "10px",
                                     padding: "0.5rem 1rem",
