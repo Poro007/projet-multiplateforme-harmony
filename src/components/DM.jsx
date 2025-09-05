@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import mockData from "../data/mocker.js";
+import {useTranslation} from "react-i18next";
 
 export default function Messenger() {
     const currentUserId = "1";
@@ -9,6 +10,8 @@ export default function Messenger() {
     const [typingUser, setTypingUser] = useState(null);
 
     const messagesEndRef = useRef(null);
+
+    const { t } = useTranslation();
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -89,7 +92,7 @@ export default function Messenger() {
     return (
         <div style={{ display: "flex", height: "100vh" }}>
             <aside style={{ width: "250px", borderRight: "1px solid #ccc", padding: "1rem" }}>
-                <h2>Contacts</h2>
+                <h2>{t('contacts')}</h2>
                 {userDMs.map((dm) => (
                     <div
                         key={dm.id}
@@ -154,7 +157,7 @@ export default function Messenger() {
                         placeholder="Écrire un message..."
                     />
                     <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>
-                        Envoyer
+                        {t('send')}
                     </button>
                 </div>
             </main>
