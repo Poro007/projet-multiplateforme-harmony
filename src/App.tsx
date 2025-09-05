@@ -1,3 +1,4 @@
+
 import './App.css';
 import FooterDePage from './components/Footers';
 import {Container} from 'react-bootstrap';
@@ -8,7 +9,12 @@ import Auth from './components/Auth';
 import Profil from './components/Profil';
 import {useState} from "react";
 import RouteConnecte from './components/RouteConnecte';
+import React, { useEffect } from 'react';
+import DM from './components/DM'
+import {useTranslation} from "react-i18next";
 
+
+  
 function App() {
 
     /**
@@ -36,6 +42,12 @@ function App() {
         setSession(null);
         localStorage.removeItem('session');
     };
+    const { t } = useTranslation();
+
+    useEffect(() => {
+        document.title = "Harmony";
+    }, []);
+
 
     return (
         <BrowserRouter>
@@ -43,7 +55,7 @@ function App() {
                 <BarreDeNavigation session={session} onLogout={handleLogout} />
                 <Container>
                     <Routes>
-                        <Route path="/" element={<h2>Home Page</h2>} />
+                         <Route path="/" element={<h2>{t('pageAccueil')}</h2>}/>
                         <Route
                             path="salons"
                             element={
@@ -56,7 +68,7 @@ function App() {
                             path="messages-privés"
                             element={
                                 <RouteConnecte session={session}>
-                                    <h2>Messages-privé</h2>
+                                   {<DM/>}
                                 </RouteConnecte>
                             }
                         />
@@ -74,7 +86,6 @@ function App() {
                         />
                     </Routes>
                 </Container>
-                <h2>Page principale</h2>
                 <FooterDePage />
             </div>
         </BrowserRouter>
