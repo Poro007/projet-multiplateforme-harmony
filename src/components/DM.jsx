@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import mockData from "../data/mocker.js";
+import { getHistorique, addToHistorique } from "../data/historiqueManager.js";
 
 export default function Messenger() {
     const currentUserId = "1"; // Tom
@@ -13,6 +14,39 @@ export default function Messenger() {
     const [users, setUsers] = useState(
         mockData.users.map(u => ({ ...u, online: true }))
     );
+
+    useEffect(() => {
+        // Load history and merge with existing conversations
+        const historique = getHistorique();
+        setDmConversations(prev => {
+            const updatedDMs = [...prev];
+            historique.forEach(entry => {
+                const dmIndex = updatedDMs.findIndex(
+                    dm =>
+                        (dm.userId1 === entry.userId1 && dm.userId2 === entry.userId2) ||
+                        (dm.userId1 === entry.userId2 && dm.userId2 === entry.userId1)
+                );
+
+                if (dmIndex !== -1) {
+                    // Check if the message already exists
+                    const messageExists = updatedDMs[dmIndex].messages.some(
+                        msg => msg.id === entry.id
+                    );
+                    if (!messageExists) {
+                        updatedDMs[dmIndex].messages.push(entry);
+                    }
+                } else {
+                    updatedDMs.push({
+                        id: updatedDMs.length + 1,
+                        userId1: entry.userId1,
+                        userId2: entry.userId2,
+                        messages: [entry],
+                    });
+                }
+            });
+            return updatedDMs;
+        });
+    }, []);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -49,6 +83,13 @@ export default function Messenger() {
             date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         };
 
+        // Save the message to history
+        addToHistorique({
+            userId1: currentUserId,
+            userId2: selectedUserId,
+            ...newMessage,
+        });
+
         setDmConversations(prev => {
             const dmIndex = prev.findIndex(
                 dm =>
@@ -74,6 +115,13 @@ export default function Messenger() {
                 content: "Réponse automatique !",
                 date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             };
+
+            // Save the auto-reply message to history
+            addToHistorique({
+                userId1: selectedUserId,
+                userId2: currentUserId,
+                ...autoReply,
+            });
 
             setDmConversations(prev => {
                 const dmIndex = prev.findIndex(
