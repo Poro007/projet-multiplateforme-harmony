@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import mockData from "../data/mocker.js";
-import {useTranslation} from "react-i18next";
 
 export default function Messenger() {
-    const currentUserId = "1";
+    const currentUserId = "1"; // Tom
     const [dmConversations, setDmConversations] = useState(mockData.dm);
     const [selectedUserId, setSelectedUserId] = useState("2");
     const [text, setText] = useState("");
@@ -11,17 +10,30 @@ export default function Messenger() {
 
     const messagesEndRef = useRef(null);
 
-    const { t } = useTranslation();
+    const [users, setUsers] = useState(
+        mockData.users.map(u => ({ ...u, online: true }))
+    );
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [dmConversations, selectedUserId]);
 
-    const getUserById = (id) => mockData.users.find((u) => u.id === id);
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setUsers(prev =>
+                prev.map(u =>
+                    u.id !== currentUserId ? { ...u, online: Math.random() > 0.3 } : u
+                )
+            );
+        }, 5000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const getUserById = (id) => users.find(u => u.id === id);
 
     const getDM = (userId1, userId2) => {
         return dmConversations.find(
-            (dm) =>
+            dm =>
                 (dm.userId1 === userId1 && dm.userId2 === userId2) ||
                 (dm.userId1 === userId2 && dm.userId2 === userId1)
         );
@@ -37,9 +49,9 @@ export default function Messenger() {
             date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         };
 
-        setDmConversations((prev) => {
+        setDmConversations(prev => {
             const dmIndex = prev.findIndex(
-                (dm) =>
+                dm =>
                     (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
                     (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
             );
@@ -63,9 +75,9 @@ export default function Messenger() {
                 date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             };
 
-            setDmConversations((prev) => {
+            setDmConversations(prev => {
                 const dmIndex = prev.findIndex(
-                    (dm) =>
+                    dm =>
                         (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
                         (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
                 );
@@ -79,8 +91,8 @@ export default function Messenger() {
     };
 
     const userDMs = dmConversations
-        .filter((dm) => dm.userId1 === currentUserId || dm.userId2 === currentUserId)
-        .map((dm) => {
+        .filter(dm => dm.userId1 === currentUserId || dm.userId2 === currentUserId)
+        .map(dm => {
             const otherUserId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = getUserById(otherUserId);
             const lastMessage = dm.messages.at(-1);
@@ -92,20 +104,34 @@ export default function Messenger() {
     return (
         <div style={{ display: "flex", height: "100vh" }}>
             <aside style={{ width: "250px", borderRight: "1px solid #ccc", padding: "1rem" }}>
-                <h2>{t('contacts')}</h2>
-                {userDMs.map((dm) => (
+                <h2>Contacts</h2>
+                {userDMs.map(dm => (
                     <div
                         key={dm.id}
                         style={{
                             padding: "0.5rem",
                             cursor: "pointer",
                             border: selectedUserId === dm.otherUser.id ? "1px solid #ccc" : "transparent",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.5rem"
                         }}
                         onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
-                        <div>{dm.otherUser.name}</div>
-                        <div style={{ fontSize: "0.8rem", color: "gray" }}>
-                            {dm.lastMessage ? dm.lastMessage.content : "Aucun message"}
+            <span
+                style={{
+                    width: "10px",
+                    height: "10px",
+                    borderRadius: "50%",
+                    backgroundColor: dm.otherUser.online ? "green" : "gray",
+                    display: "inline-block",
+                }}
+            />
+                        <div>
+                            <div>{dm.otherUser.name}</div>
+                            <div style={{ fontSize: "0.8rem", color: "gray" }}>
+                                {dm.lastMessage ? dm.lastMessage.content : "Aucun message"}
+                            </div>
                         </div>
                     </div>
                 ))}
@@ -113,11 +139,11 @@ export default function Messenger() {
 
             <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
                 <header style={{ padding: "1rem", borderBottom: "1px solid #ccc" }}>
-                    {getUserById(selectedUserId)?.name}
+                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.online ? "🟢" : "⚪"}
                 </header>
 
                 <div style={{ flex: 1, padding: "1rem", overflowY: "auto" }}>
-                    {currentDM.messages.map((m) => (
+                    {currentDM.messages.map(m => (
                         <div
                             key={m.id}
                             style={{
@@ -152,13 +178,11 @@ export default function Messenger() {
                     <input
                         style={{ flex: 1, padding: "0.5rem" }}
                         value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && sendMessage(text)}
+                        onChange={e => setText(e.target.value)}
+                        onKeyDown={e => e.key === "Enter" && sendMessage(text)}
                         placeholder="Écrire un message..."
                     />
-                    <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>
-                        {t('send')}
-                    </button>
+                    <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>Envoyer</button>
                 </div>
             </main>
         </div>
