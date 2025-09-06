@@ -25,10 +25,10 @@ function BarreDeNavigation({ session, onLogout }) {
             <Container>
                 <Navbar.Brand>Harmony</Navbar.Brand>
                 <Nav className='me-auto'>
-                    <Nav.Link as={NavLink} to="/">Accueil</Nav.Link>
-                    <Nav.Link as={NavLink} to='salons'>Salons</Nav.Link>
-                    <Nav.Link as={NavLink} to='messages-privés'>Messages privés</Nav.Link>
-                    <Nav.Link as={NavLink} to='profil'>Profil</Nav.Link>
+                    <Nav.Link as={NavLink} to="/">Accueil </Nav.Link>
+                    <Nav.Link as={NavLink} to='salons'>Salons </Nav.Link>
+                    <Nav.Link as={NavLink} to='messages-privés'>Messages privés </Nav.Link>
+                    <Nav.Link as={NavLink} to='profil'>Profil </Nav.Link>
 
                     {session?.loggedIn ? (
                         <Nav.Link onClick={handleClickLogout}>Déconnexion</Nav.Link>
