@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import mockData from "../data/mocker.js";
 import { getHistorique, addToHistorique } from "../data/historiqueManager.js";
+import {useTranslation} from "react-i18next";
 
 export default function Messenger() {
     const currentUserId = "1"; // Tom
@@ -8,6 +9,8 @@ export default function Messenger() {
     const [selectedUserId, setSelectedUserId] = useState("2");
     const [text, setText] = useState("");
     const [typingUser, setTypingUser] = useState(null);
+
+    const {t} = useTranslation();
 
     const messagesEndRef = useRef(null);
 
@@ -169,7 +172,7 @@ export default function Messenger() {
     return (
         <div style={{ display: "flex", height: "100vh" }}>
             <aside style={{ width: "250px", borderRight: "1px solid #ccc", padding: "1rem" }}>
-                <h2>Contacts</h2>
+                <h2>{t("contacts")}</h2>
                 {userDMs.map(dm => (
                     <div
                         key={dm.id}
@@ -235,7 +238,7 @@ export default function Messenger() {
 
                 {typingUser === selectedUserId && (
                     <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
-                        {getUserById(typingUser)?.name} est en train d’écrire...
+                        {getUserById(typingUser)?.name} {t('enTraitDeTaper')}
                     </div>
                 )}
 
@@ -245,9 +248,9 @@ export default function Messenger() {
                         value={text}
                         onChange={e => setText(e.target.value)}
                         onKeyDown={e => e.key === "Enter" && sendMessage(text)}
-                        placeholder="Écrire un message..."
+                        placeholder={t('écrireMessage')}
                     />
-                    <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>Envoyer</button>
+                    <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>{t('send')}</button>
                 </div>
             </main>
         </div>
