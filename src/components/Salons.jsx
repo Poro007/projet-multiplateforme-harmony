@@ -25,6 +25,83 @@ export default function Salons() {
         }
         return `hsl(${hash % 360}, 60%, 70%)`;
     };
+  
+    setMessages((prev) => [...prev, newMsg]);
+    setText("");
+    setTypingUser(null);
+
+    // Simule Elon qui répond après 1.5s
+    setTypingUser("Elon Musk");
+    setTimeout(() => {
+      const autoReply = {
+        id: Date.now() + 1,
+        userId: "Elon Musk",
+        content: "Réponse automatique !",
+        date: new Date().toLocaleTimeString(),
+      };
+
+      setMessages((prev) => [...prev, autoReply]);
+      setTypingUser(null);
+
+      /**
+       * Notification du message reçu seulement en hors focus
+       */
+      if (document.hidden && Notification.permission === "granted") {
+        new Notification(autoReply.userId, {
+          body: autoReply.content,
+          icon: "/public/harmony.png",
+        });
+      }
+    }, 1500);
+
+
+  };
+
+  return (
+    <div style={{ display: "flex", height: "100vh"}}>
+      <aside
+        style={{
+          width: "250px",
+          borderRight: "1px solid #ccc",
+          padding: "1rem",
+        }}>
+        <h2>Utilisateurs</h2>
+        {users.map((u) => (
+          <div
+            key={u.id}
+            style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            <span
+              style={{
+                width: "10px",
+                height: "10px",
+                borderRadius: "50%",
+                backgroundColor: u.online ? "green" : "gray",
+                display: "inline-block"}}/>
+            <span>{u.name}</span>
+          </div>
+        ))}
+      </aside>
+
+      <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        <header
+          style={{ padding: "1rem", borderBottom: "1px solid #ccc" }}
+        >
+          # {channelId}
+        </header>
+
+        <div
+          style={{ flex: 1, padding: "1rem", overflowY: "auto" }}
+        >
+          {messages.map((m) => (
+            <div
+              key={m.id}
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                marginBottom: "1rem",
+              }}
+            >
+              <div
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
