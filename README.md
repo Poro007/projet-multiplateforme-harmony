@@ -1,30 +1,50 @@
-# React + TypeScript + Vite
+# READ ME DU PROJET HARMONY
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## OBJECTIF
 
-Currently, two official plugins are available:
+Le but est de faire une application de chat (potentiellement vidéo et audio) multiplateforme en utilisant electron, dans 
+notre cas, avec react et vite en plus.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## CHOIX TECHNIQUES
+- Electron
+- React
+- Vite
+- JAVASCRIPT
+- NodeJS
+- HTML/CSS
 
-## Expanding the ESLint configuration
+## PRÉREQUIS
+- NodeJS
+- npm ou yarn
+- Un éditeur de texte (Visual Studio Code, WebStorm, etc.)
+- Un terminal (Git Bash, PowerShell, cmd, wsl, etc.)
+- une connexion internet
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+## INSTALLATION ET LANCEMENT DU PROJET
+1. Cloner le dépôt GitHub du projet avec la commande `git clone <https://github.com/Poro007/projet-multiplateforme-harmony.git>`.
+2. Ouvrir le terminal et naviguer jusqu'au répertoire du projet.
+3. Installer les dépendances du projet en utilisant la commande `npm install`.
+4. Démarrer l'application en utilisant la commande `npm run dev`.
 
-- Configure the top-level `parserOptions` property like this:
+## BUILD
+sera fait pour le prochain controle
 
-```js
-export default {
-  // other rules...
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-  },
-}
-```
+## TEST
+pour les test nous utilison surtout des test manuel. ex, pour le test de la détection résaux, on doit passer par le dev 
+tool pour simuler une perte de connexion. dans d'autre cas on crées des réponse automatique. Changer de compte permet 
+de voir qu'il y a bien une persistance des données.
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+## LIMITATIONS ET AMÉLIORATIONS FUTURES
+- l'application contiens des bugs, ils est aussi trés l'imité en terme de fonctionnalité.
+- na pas de buld pour le moment. 
+
+### améliorations futures
+- le code doit être plus clean. les scripts pour le salons et les dm on beacoup de ligne. Il y aura du découpage a faire pour les rendrent plus lisible.
+- l'interface est très basique, il y a moyen de faire beaucoup mieux. plus de css, d'animation, etc.
+- Le builds doit être fait pour le prochain controle aussi. 
+
+#### Auteurs
+- Eddi rousseau
+- Alex Heroux
+- Maxime Nobert
+- Tommy Desjardins
