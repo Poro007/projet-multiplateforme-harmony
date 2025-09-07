@@ -1,20 +1,12 @@
 import {useEffect, useState} from "react";
 
 /**
- * Composent qui servira à afficher le statut de la connexion internet. offline ou online.
+ * Composant affichant le statut de la connexion internet.
  * @returns {JSX.Element}
  * @constructor
  */
 function StatusConnection() {
     const [isOnline, setIsOnline] = useState(navigator.onLine);
-
-    // Précharger les images pour éviter un flash lors du changement d'état (car on peut pas charger une image while offline...)
-    useEffect(() => {
-        const onlineImage = new Image();
-        const offlineImage = new Image();
-        onlineImage.src = "/wifi.png";
-        offlineImage.src = "/noWifi.png";
-    }, []);
 
     useEffect(() => {
         const handleOnline = () => setIsOnline(true);
@@ -28,13 +20,27 @@ function StatusConnection() {
             window.removeEventListener("offline", handleOffline);
         };
     }, []);
-    // Afficher une icône différente selon le statut de la connexion
+
     return (
         <div className={`p-2 text-center ${isOnline ? "bg-green-500" : "bg-red-500"}`}>
+            {/* Les deux images sont toujours présentes, une seule visible */}
             <img
-                src={isOnline ? "/wifi.png" : "/noWifi.png"}
-                alt={isOnline ? "Online" : "Offline"}
-                style={{width: "32px", height: "32px"}}
+                src="/wifi.png"
+                alt="Online"
+                style={{
+                    width: "32px",
+                    height: "32px",
+                    display: isOnline ? "inline-block" : "none"
+                }}
+            />
+            <img
+                src="/noWifi.png"
+                alt="Offline"
+                style={{
+                    width: "32px",
+                    height: "32px",
+                    display: isOnline ? "none" : "inline-block"
+                }}
             />
         </div>
     );

@@ -1,18 +1,30 @@
-import { useState, useEffect, useRef } from "react";
-import mockData from "../data/mocker.js";
-import { getHistorique, addToHistorique } from "../data/historiqueManager.js";
+import {useState, useEffect, useRef} from "react";
+import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
 import {useTranslation} from "react-i18next";
 
+/**
+ * Composant principal de gestion des salons de discussion.
+ * Permet de créer des salons, d'envoyer des messages, d'ajouter des membres.
+ * Simule la présence en ligne/offline des utilisateurs.
+ * @returns {JSX.Element}
+ * @constructor
+ */
 export default function Salons() {
-    const userId = "1"; // Remplace par l'utilisateur connecté dynamiquement si besoin
+    const currentUser = getUserInfo();
+    const userId = currentUser?.id;
     const {t} = useTranslation();
-    const [users, setUsers] = useState(mockData.users.map(u => ({ ...u, online: true })));
-    const [salons, setSalons] = useState(mockData.salons);
-    const [messagesBySalon, setMessagesBySalon] = useState(mockData.messagesSalons);
 
-    // On calcule les salons de l'utilisateur connecté à chaque render
-    const userSalons = salons.filter(salon => (salon.members || []).includes(userId));
-    const [activeSalonId, setActiveSalonId] = useState(userSalons[0]?.id || "");
+    // Utilisateurs (avec présence simulée)
+    const [users, setUsers] = useState(() =>
+        getUsers().map(u => ({...u, online: true}))
+    );
+
+    // Salons/messages depuis l'historique partagé
+    const [salons, setSalons] = useState([]);
+    const [messagesBySalon, setMessagesBySalon] = useState({});
+
+    // UI states
+    const [activeSalonId, setActiveSalonId] = useState("");
     const [typingUser, setTypingUser] = useState(null);
     const [text, setText] = useState("");
     const [addingSalon, setAddingSalon] = useState(false);
@@ -22,9 +34,9 @@ export default function Salons() {
 
     const messagesEndRef = useRef(null);
 
-    // Historique: charger salons/messages au montage
+    // Charge salons/messages depuis l'historique commun
     useEffect(() => {
-        const historique = getHistorique(userId); // <-- Passe le userId ici !
+        const historique = getHistorique();
         let salonsFromHistory = [];
         let messagesFromHistory = {};
         let addMembersFromHistory = [];
@@ -48,59 +60,47 @@ export default function Salons() {
             }
         });
 
-        setSalons(prev => {
-            let allSalons = [...prev];
-            salonsFromHistory.forEach(salonHist => {
-                let existing = allSalons.find(s => s.id === salonHist.id);
-                if (!existing) {
-                    allSalons.push({ ...salonHist });
-                }
-            });
-            addMembersFromHistory.forEach(add => {
-                let idx = allSalons.findIndex(s => s.id === add.salonId);
-                if (idx !== -1 && !allSalons[idx].members.includes(add.userId)) {
-                    allSalons[idx].members = [...allSalons[idx].members, add.userId];
-                }
-            });
-            return allSalons;
+        // Applique les ajouts de membres
+        addMembersFromHistory.forEach(add => {
+            let idx = salonsFromHistory.findIndex(s => s.id === add.salonId);
+            if (idx !== -1 && !salonsFromHistory[idx].members.includes(add.userId)) {
+                salonsFromHistory[idx].members = [...salonsFromHistory[idx].members, add.userId];
+            }
         });
-        setMessagesBySalon(prev => {
-            let updated = { ...prev };
-            Object.keys(messagesFromHistory).forEach(salonId => {
-                updated[salonId] = [
-                    ...(updated[salonId] || []),
-                    ...messagesFromHistory[salonId].filter(
-                        m => !(updated[salonId] || []).some(msg => msg.id === m.id)
-                    ),
-                ];
-            });
-            return updated;
-        });
-    }, [userId]); // <-- Si tu veux permettre le changement de user dynamiquement
 
+        setSalons(salonsFromHistory);
+        setMessagesBySalon(messagesFromHistory);
+    }, []);
+
+    // Calcule les salons dont l'utilisateur courant est membre
+    const userSalons = salons.filter(salon => (salon.members || []).includes(userId));
+
+    // Salon actif par défaut
     useEffect(() => {
-        // Réinitialiser le salon actif si le salon actif actuel n'est plus dans la liste filtrée
         if (!userSalons.find(s => s.id === activeSalonId)) {
             setActiveSalonId(userSalons[0]?.id || "");
         }
         // eslint-disable-next-line
-    }, [salons]);
+    }, [salons, userId]);
 
+    // Scroll auto
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messagesBySalon, activeSalonId]);
 
+    // Simule la présence online/offline
     useEffect(() => {
         const interval = setInterval(() => {
             setUsers(prev =>
                 prev.map(u =>
-                    u.id !== userId ? { ...u, online: Math.random() > 0.3 } : u
+                    u.id !== userId ? {...u, online: Math.random() > 0.3} : {...u, online: true}
                 )
             );
         }, 5000);
         return () => clearInterval(interval);
-    }, []);
+    }, [userId]);
 
+    // Couleur avatar
     const getColorFromString = (str) => {
         let hash = 0;
         for (let i = 0; i < str.length; i++) {
@@ -109,6 +109,7 @@ export default function Salons() {
         return `hsl(${hash % 360}, 60%, 70%)`;
     };
 
+    // Envoi d'un message
     const sendMessage = (msgText) => {
         if (!msgText.trim()) return;
         if (!activeSalonId) return;
@@ -117,11 +118,11 @@ export default function Salons() {
             id: Date.now(),
             userId,
             content: msgText,
-            date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
             salonId: activeSalonId,
         };
 
-        addToHistorique(userId, newMsg); // <-- Passe le userId ici !
+        addToHistorique(newMsg);
 
         setMessagesBySalon(prev => ({
             ...prev,
@@ -141,11 +142,11 @@ export default function Salons() {
                     id: Date.now() + 1,
                     userId: otherMemberId,
                     content: "Réponse automatique !",
-                    date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     salonId: activeSalonId,
                 };
 
-                addToHistorique(userId, autoReply); // <-- Passe le userId ici !
+                addToHistorique(autoReply);
 
                 setMessagesBySalon(prev => ({
                     ...prev,
@@ -163,10 +164,10 @@ export default function Salons() {
     const confirmAddSalon = () => {
         if (!newSalonName.trim()) return;
         const newId = String(Date.now());
-        const newSalon = { id: newId, name: newSalonName.trim(), members: [userId] };
-        addToHistorique(userId, { type: "salon", id: newId, name: newSalonName.trim(), members: [userId] }); // <-- Passe le userId ici !
-        setSalons(prev => [...prev, newSalon]);
-        setMessagesBySalon(prev => ({ ...prev, [newId]: [] }));
+        const newSalon = {type: "salon", id: newId, name: newSalonName.trim(), members: [userId]};
+        addToHistorique(newSalon);
+        setSalons(prev => [...prev, {id: newId, name: newSalonName.trim(), members: [userId]}]);
+        setMessagesBySalon(prev => ({...prev, [newId]: []}));
         setActiveSalonId(newId);
         setAddingSalon(false);
         setNewSalonName("");
@@ -174,12 +175,12 @@ export default function Salons() {
 
     // Ajout de membre (sauvegardé dans l'historique)
     const confirmAddMember = () => {
-        if (!selectedUserId) return;
-        addToHistorique(userId, { type: "add_member", salonId: activeSalonId, userId: selectedUserId }); // <-- Passe le userId ici !
+        if (!selectedUserId || !activeSalonId) return;
+        addToHistorique({type: "add_member", salonId: activeSalonId, userId: selectedUserId});
         setSalons(prev =>
             prev.map(s =>
-                s.id === activeSalonId
-                    ? { ...s, members: [...(s.members || []), selectedUserId] }
+                s.id === activeSalonId && !s.members.includes(selectedUserId)
+                    ? {...s, members: [...(s.members || []), selectedUserId]}
                     : s
             )
         );
@@ -191,10 +192,15 @@ export default function Salons() {
     const availableUsers = users.filter(
         u => !(salonActif?.members || []).includes(u.id)
     );
-    const currentUser = users.find(u => u.id === userId);
+
+    // Membres du salon actif avec leur statut online/offline
+    const salonMembers = (salonActif?.members || [])
+        .map(mid => users.find(u => u.id === mid))
+        .filter(Boolean);
 
     return (
-        <div style={{ display: "flex", height: "100vh" }}>
+        <div style={{display: "flex", height: "100vh"}}>
+            {/* Liste des salons */}
             <aside
                 style={{
                     width: "250px",
@@ -220,18 +226,18 @@ export default function Salons() {
                 ))}
 
                 {addingSalon ? (
-                    <div style={{ marginTop: "1rem" }}>
+                    <div style={{marginTop: "1rem"}}>
                         <input
                             type="text"
                             placeholder="Nom du salon..."
                             value={newSalonName}
                             onChange={e => setNewSalonName(e.target.value)}
                             onKeyDown={e => e.key === "Enter" && confirmAddSalon()}
-                            style={{ width: "100%", padding: "0.5rem", marginBottom: "0.5rem" }}
+                            style={{width: "100%", padding: "0.5rem", marginBottom: "0.5rem"}}
                             autoFocus
                         />
-                        <div style={{ display: "flex", gap: "0.5rem" }}>
-                            <button onClick={confirmAddSalon} style={{ flex: 1, padding: "0.5rem" }}>
+                        <div style={{display: "flex", gap: "0.5rem"}}>
+                            <button onClick={confirmAddSalon} style={{flex: 1, padding: "0.5rem"}}>
                                 {t('creer')}
                             </button>
                             <button
@@ -239,7 +245,7 @@ export default function Salons() {
                                     setAddingSalon(false);
                                     setNewSalonName("");
                                 }}
-                                style={{ flex: 1, padding: "0.5rem" }}
+                                style={{flex: 1, padding: "0.5rem"}}
                             >
                                 {t('annuler')}
                             </button>
@@ -260,7 +266,8 @@ export default function Salons() {
                 )}
             </aside>
 
-            <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+            {/* Chat principal */}
+            <main style={{flex: 1, display: "flex", flexDirection: "column"}}>
                 <header
                     style={{
                         padding: "1rem",
@@ -278,7 +285,7 @@ export default function Salons() {
                                 width: "10px",
                                 height: "10px",
                                 borderRadius: "50%",
-                                backgroundColor: currentUser?.online ? "green" : "gray",
+                                backgroundColor: users.find(u => u.id === userId)?.online ? "green" : "gray",
                                 display: "inline-block",
                                 marginLeft: "0.5rem",
                             }}
@@ -286,11 +293,49 @@ export default function Salons() {
                     </span>
                 </header>
 
+                {/* Liste des membres du salon actif */}
+                {salonActif && (
+                    <div style={{
+                        padding: "0.5rem 1rem",
+                        borderBottom: "1px solid #eee",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "1rem",
+                    }}>
+                        <strong>{t("membres")}</strong>
+                        {salonMembers.map(m => (
+                            <span
+                                key={m.id}
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "0.3rem",
+                                    padding: "0.15rem 0.6rem",
+                                    borderRadius: "12px",
+                                    boxShadow: "0 1px 2px #0001",
+                                }}
+                            >
+                                <span
+                                    style={{
+                                        width: "10px",
+                                        height: "10px",
+                                        borderRadius: "50%",
+                                        backgroundColor: m.online ? "green" : "gray",
+                                        display: "inline-block",
+                                    }}
+                                />
+                                <span>{m.name}</span>
+                            </span>
+                        ))}
+                    </div>
+                )}
+
+                {/* Messages */}
                 {salonActif && (
                     <>
-                        <div style={{ flex: 1, padding: "1rem", overflowY: "auto" }}>
+                        <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
                             {(messagesBySalon[activeSalonId] || []).map(m => {
-                                const user = users.find(u => u.id === m.userId) || { id: m.userId, name: m.userId };
+                                const sender = users.find(u => u.id === m.userId);
                                 return (
                                     <div
                                         key={m.id}
@@ -305,7 +350,7 @@ export default function Salons() {
                                                 width: "40px",
                                                 height: "40px",
                                                 borderRadius: "50%",
-                                                backgroundColor: getColorFromString(user.name),
+                                                backgroundColor: getColorFromString(sender?.name || ""),
                                                 display: "flex",
                                                 alignItems: "center",
                                                 justifyContent: "center",
@@ -314,7 +359,7 @@ export default function Salons() {
                                                 flexShrink: 0,
                                             }}
                                         >
-                                            {user.name[0] ? user.name[0].toUpperCase() : "?"}
+                                            {sender?.name?.[0]?.toUpperCase() || "?"}
                                         </div>
                                         <div>
                                             <div
@@ -324,8 +369,8 @@ export default function Salons() {
                                                     alignItems: "center",
                                                 }}
                                             >
-                                                <strong>{user.name}</strong>
-                                                <span style={{ fontSize: "0.75rem", color: "gray" }}>
+                                                <strong>{sender?.name || "?"}</strong>
+                                                <span style={{fontSize: "0.75rem", color: "gray"}}>
                                                     {m.date}
                                                 </span>
                                             </div>
@@ -334,15 +379,16 @@ export default function Salons() {
                                     </div>
                                 );
                             })}
-                            <div ref={messagesEndRef} />
+                            <div ref={messagesEndRef}/>
                         </div>
 
                         {typingUser && (
-                            <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
+                            <div style={{padding: "0.5rem 1rem", color: "gray"}}>
                                 {users.find(u => u.id === typingUser)?.name || "Quelqu’un"} est en train d’écrire...
                             </div>
                         )}
 
+                        {/* Input et actions */}
                         <div
                             style={{
                                 display: "flex",
@@ -351,7 +397,7 @@ export default function Salons() {
                             }}
                         >
                             <input
-                                style={{ flex: 1, padding: "0.5rem" }}
+                                style={{flex: 1, padding: "0.5rem"}}
                                 value={text}
                                 onChange={e => setText(e.target.value)}
                                 placeholder="Écrire un message..."
@@ -359,16 +405,16 @@ export default function Salons() {
                             />
                             <button
                                 onClick={() => sendMessage(text)}
-                                style={{ marginLeft: "0.5rem" }}
+                                style={{marginLeft: "0.5rem"}}
                             >
                                 {t('send')}
                             </button>
                             {addingMember ? (
-                                <div style={{ marginLeft: "1rem", display: "flex", gap: "0.5rem" }}>
+                                <div style={{marginLeft: "1rem", display: "flex", gap: "0.5rem"}}>
                                     <select
                                         value={selectedUserId}
                                         onChange={e => setSelectedUserId(e.target.value)}
-                                        style={{ padding: "0.3rem" }}
+                                        style={{padding: "0.3rem"}}
                                     >
                                         <option value="">-- Choisir un membre --</option>
                                         {availableUsers.map(u => (
@@ -383,7 +429,7 @@ export default function Salons() {
                             ) : (
                                 <button
                                     onClick={() => setAddingMember(true)}
-                                    style={{ marginLeft: "0.5rem", padding: "0.3rem 0.6rem", cursor: "pointer" }}
+                                    style={{marginLeft: "0.5rem", padding: "0.3rem 0.6rem", cursor: "pointer"}}
                                 >
                                     {t('rajoter')}
                                 </button>

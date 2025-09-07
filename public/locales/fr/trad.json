@@ -19,5 +19,9 @@
   "seConnecter": "Se connecter",
   "erreurPseudo": "Erreur : Pseudo déjà utilisé",
   "copyright": "© 2025 Harmony. Tous droits réservés.",
-  "pseudoUser" : "Pseudo de l'utilisateur"
+  "pseudoUser": "Pseudo de l'utilisateur",
+  "passWord": "Mot de passe",
+  "erreurConnexion": "Erreur : Pseudo ou mot de passe incorrect",
+  "membres": "Membres",
+  "aucunUtilisateur": "Aucun utilisateur trouvé"
 }
