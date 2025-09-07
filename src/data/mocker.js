@@ -8,9 +8,9 @@ const mockData = {
     ],
 
     salons: [
-        {id: "1", name: "Général"},
-        {id: "2", name: "Projets"},
-        {id: "3", name: "Random"},
+        { id: "1", name: "Général", members: ["1", "2"] },
+        { id: "2", name: "Projets", members: ["1", "3"] },
+        { id: "3", name: "Random", members: ["1"] },
     ],
 
     //les id principal sont les id des salons, comme ca on peut facilement récupérer les messages d'un salon
