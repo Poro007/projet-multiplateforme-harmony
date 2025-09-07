@@ -106,21 +106,11 @@ export default function Messenger() {
         });
 
         setText("");
-
         setTypingUser(selectedUserId);
+
         setTimeout(() => {
             const autoReply = {
                 id: Date.now() + 1,
-                userId: selectedUser,
-                content: "Réponse automatique !",
-                date: new Date().toLocaleTimeString(),
-            };
-
-            setConversations((prev) => ({
-                ...prev,
-                [selectedUser]: [...(prev[selectedUser] || []), autoReply],
-            }));
-
                 userId: selectedUserId,
                 content: "Réponse automatique !",
                 date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -140,8 +130,13 @@ export default function Messenger() {
                         (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
                 );
 
-                const newDM = { ...prev[dmIndex], messages: [...prev[dmIndex].messages, autoReply] };
-                return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
+                if (dmIndex !== -1) {
+                    const newDM = { ...prev[dmIndex], messages: [...prev[dmIndex].messages, autoReply] };
+                    return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
+                } else {
+                    // Should not happen, but just in case
+                    return [...prev, { id: prev.length + 1, userId1: selectedUserId, userId2: currentUserId, messages: [autoReply] }];
+                }
             });
 
             setTypingUser(null);
@@ -151,7 +146,7 @@ export default function Messenger() {
              */
             if (document.hidden && Notification.permission === "granted") {
                 // Trouver le user qui a send le message
-                const nomUser = users.find((u) => u.id === selectedUser)?.name || "Utilisateur";
+                const nomUser = users.find((u) => u.id === selectedUserId)?.name || "Utilisateur";
                 new Notification(nomUser + " (DM)", {
                     body: autoReply.content,
                     icon: "/public/harmony.png",
@@ -188,15 +183,15 @@ export default function Messenger() {
                         }}
                         onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
-            <span
-                style={{
-                    width: "10px",
-                    height: "10px",
-                    borderRadius: "50%",
-                    backgroundColor: dm.otherUser.online ? "green" : "gray",
-                    display: "inline-block",
-                }}
-            />
+                        <span
+                            style={{
+                                width: "10px",
+                                height: "10px",
+                                borderRadius: "50%",
+                                backgroundColor: dm.otherUser.online ? "green" : "gray",
+                                display: "inline-block",
+                            }}
+                        />
                         <div>
                             <div>{dm.otherUser.name}</div>
                             <div style={{ fontSize: "0.8rem", color: "gray" }}>
