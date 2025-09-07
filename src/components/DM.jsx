@@ -48,21 +48,33 @@ export default function Messenger() {
 
         setTypingUser(selectedUser);
         setTimeout(() => {
+            const autoReply = {
+                id: Date.now() + 1,
+                userId: selectedUser,
+                content: "Réponse automatique !",
+                date: new Date().toLocaleTimeString(),
+            };
+
             setConversations((prev) => ({
                 ...prev,
-                [selectedUser]: [
-                    ...(prev[selectedUser] || []),
-                    {
-                        id: Date.now() + 1,
-                        userId: selectedUser,
-                        content: "Réponse automatique !",
-                        date: new Date().toLocaleTimeString(),
-                    },
-                ],
+                [selectedUser]: [...(prev[selectedUser] || []), autoReply],
             }));
             setTypingUser(null);
+
+            /**
+             * Notification du message prive reçu seulement en hors focus
+             */
+            if (document.hidden && Notification.permission === "granted") {
+                // Trouver le user qui a send le message
+                const nomUser = users.find((u) => u.id === selectedUser)?.name || "Utilisateur";
+                new Notification(nomUser + " (DM)", {
+                    body: autoReply.content,
+                    icon: "/public/harmony.png",
+                });
+            }
         }, 1500);
     };
+
 
     return (
         <div style={{ display: "flex", height: "100vh" }}>

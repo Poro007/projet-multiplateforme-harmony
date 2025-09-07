@@ -79,17 +79,28 @@ export default function Salons({user}) {
     // Simule Elon qui répond après 1.5s
     setTypingUser("Elon Musk");
     setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          userId: "Elon Musk",
-          content: "Réponse automatique !",
-          date: new Date().toLocaleTimeString(),
-        },
-      ]);
+      const autoReply = {
+        id: Date.now() + 1,
+        userId: "Elon Musk",
+        content: "Réponse automatique !",
+        date: new Date().toLocaleTimeString(),
+      };
+
+      setMessages((prev) => [...prev, autoReply]);
       setTypingUser(null);
+
+      /**
+       * Notification du message reçu seulement en hors focus
+       */
+      if (document.hidden && Notification.permission === "granted") {
+        new Notification(autoReply.userId, {
+          body: autoReply.content,
+          icon: "/public/harmony.png",
+        });
+      }
     }, 1500);
+
+
   };
 
   return (
