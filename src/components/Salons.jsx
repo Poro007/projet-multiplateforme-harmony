@@ -1,77 +1,31 @@
 import { useState, useEffect, useRef } from "react";
+import mockData from "../data/mocker.js";
 
-export default function Salons({user}) {
-  const [users, setUsers] = useState([
-    { id: "me", name: user, online: true },
-    { id: "Elon Musk", name: "Elon Musk", online: true },
-  ]);
+export default function Salons() {
+    const [users, setUsers] = useState(mockData.users);
+    const [salons, setSalons] = useState(mockData.salons);
+    const [messagesBySalon, setMessagesBySalon] = useState(mockData.messagesSalons);
 
-  // Fonction pour donner une couleur stable à chaque user
-  const getColorFromString = (str) => {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return `hsl(${hash % 360}, 60%, 70%)`;
-  };
+    const [activeSalonId, setActiveSalonId] = useState(salons[0].id);
+    const [typingUser, setTypingUser] = useState(null);
+    const [text, setText] = useState("");
+    const [addingSalon, setAddingSalon] = useState(false);
+    const [newSalonName, setNewSalonName] = useState("");
 
-  // Messages pré-remplis
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      userId: "Elon Musk",
-      content: "Salut",
-      date: new Date(Date.now() - 1000 * 60 * 5).toLocaleTimeString(),
-    },
-    {
-      id: 2,
-      userId: "me",
-      content: "Yo Elon, ça va ?",
-      date: new Date(Date.now() - 1000 * 60 * 4).toLocaleTimeString(),
-    },
-    {
-      id: 3,
-      userId: "Elon Musk",
-      content: "comme-ci, comme ca",
-      date: new Date(Date.now() - 1000 * 60 * 2).toLocaleTimeString(),
-    },
-  ]);
+    const [addingMember, setAddingMember] = useState(false);
+    const [selectedUserId, setSelectedUserId] = useState("");
 
-  const [typingUser, setTypingUser] = useState(null);
-  const [text, setText] = useState("");
+    const userId = "1"; // Tom
+    const messagesEndRef = useRef(null);
 
-  const channelId = "general";
-  const userId = "me";
-
-  // Ref pour auto-scroll
-  const messagesEndRef = useRef(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  // Simule l'autre user qui change de présence aléatoirement
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === "Elon Musk" ? { ...u, online: Math.random() > 0.3 } : u
-        )
-      );
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Fonction pour envoyer un message
-  const sendMessage = (msgText) => {
-    if (!msgText.trim()) return;
-
-    const newMsg = {
-      id: Date.now(),
-      userId,
-      content: msgText,
-      date: new Date().toLocaleTimeString(),
+    const getColorFromString = (str) => {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return `hsl(${hash % 360}, 60%, 70%)`;
     };
+  
     setMessages((prev) => [...prev, newMsg]);
     setText("");
     setTypingUser(null);
@@ -148,77 +102,284 @@ export default function Salons({user}) {
               }}
             >
               <div
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messagesBySalon, activeSalonId]);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setUsers((prev) =>
+                prev.map((u) =>
+                    u.id === "2" ? { ...u, online: Math.random() > 0.3 } : u
+                )
+            );
+        }, 5000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const sendMessage = (msgText) => {
+        if (!msgText.trim()) return;
+
+        const newMsg = {
+            id: Date.now(),
+            userId,
+            content: msgText,
+            date: new Date().toLocaleTimeString(),
+        };
+
+        setMessagesBySalon((prev) => ({
+            ...prev,
+            [activeSalonId]: [...(prev[activeSalonId] || []), newMsg],
+        }));
+
+        setText("");
+        setTypingUser(null);
+
+        setTypingUser("2");
+        setTimeout(() => {
+            setMessagesBySalon((prev) => ({
+                ...prev,
+                [activeSalonId]: [
+                    ...(prev[activeSalonId] || []),
+                    {
+                        id: Date.now() + 1,
+                        userId: "2",
+                        content: "Réponse automatique !",
+                        date: new Date().toLocaleTimeString(),
+                    },
+                ],
+            }));
+            setTypingUser(null);
+        }, 1500);
+    };
+
+    const confirmAddSalon = () => {
+        if (!newSalonName.trim()) return;
+
+        const newId = String(Date.now());
+        const newSalon = { id: newId, name: newSalonName.trim(), members: [userId] };
+
+        setSalons((prev) => [...prev, newSalon]);
+        setMessagesBySalon((prev) => ({ ...prev, [newId]: [] }));
+        setActiveSalonId(newId);
+
+        setAddingSalon(false);
+        setNewSalonName("");
+    };
+
+    const confirmAddMember = () => {
+        if (!selectedUserId) return;
+
+        setSalons((prev) =>
+            prev.map((s) =>
+                s.id === activeSalonId
+                    ? { ...s, members: [...(s.members || []), selectedUserId] }
+                    : s
+            )
+        );
+
+        setAddingMember(false);
+        setSelectedUserId("");
+    };
+
+    const salonActif = salons.find((s) => s.id === activeSalonId);
+    const availableUsers = users.filter(
+        (u) => !(salonActif?.members || []).includes(u.id)
+    );
+
+    return (
+        <div style={{ display: "flex", height: "100vh" }}>
+            <aside
                 style={{
-                  width: "40px",
-                  height: "40px",
-                  borderRadius: "50%",
-                  backgroundColor: getColorFromString(m.userId),
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontWeight: "bold",
-                  marginRight: "0.75rem",
-                  flexShrink: 0,
+                    width: "250px",
+                    borderRight: "1px solid #ccc",
+                    padding: "1rem",
                 }}
-              >
-                {m.userId[0].toUpperCase()}
-              </div>
+            >
+                <h2>Salons</h2>
+                {salons.map((s) => (
+                    <div
+                        key={s.id}
+                        onClick={() => setActiveSalonId(s.id)}
+                        style={{
+                            padding: "0.5rem",
+                            cursor: "pointer",
+                            border: activeSalonId === s.id ? "1px solid #ccc" : "transparent",
+                            borderRadius: "5px",
+                            marginBottom: "0.25rem",
+                        }}
+                    >
+                        # {s.name}
+                    </div>
+                ))}
 
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "0.5rem",
-                    alignItems: "center",
-                  }}
-                >
-                  <strong>{m.userId}</strong>
-                  <span
+                {addingSalon ? (
+                    <div style={{ marginTop: "1rem" }}>
+                        <input
+                            type="text"
+                            placeholder="Nom du salon..."
+                            value={newSalonName}
+                            onChange={(e) => setNewSalonName(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && confirmAddSalon()}
+                            style={{ width: "100%", padding: "0.5rem", marginBottom: "0.5rem" }}
+                            autoFocus
+                        />
+                        <div style={{ display: "flex", gap: "0.5rem" }}>
+                            <button onClick={confirmAddSalon} style={{ flex: 1, padding: "0.5rem" }}>
+                                Créer
+                            </button>
+                            <button
+                                onClick={() => {
+                                    setAddingSalon(false);
+                                    setNewSalonName("");
+                                }}
+                                style={{ flex: 1, padding: "0.5rem" }}
+                            >
+                                Annuler
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <button
+                        onClick={() => setAddingSalon(true)}
+                        style={{
+                            marginTop: "1rem",
+                            padding: "0.5rem",
+                            width: "100%",
+                            cursor: "pointer",
+                        }}
+                    >
+                        + Ajouter un salon
+                    </button>
+                )}
+            </aside>
+
+            <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+                <header
                     style={{
-                      fontSize: "0.75rem",
-                      color: "gray",
+                        padding: "1rem",
+                        borderBottom: "1px solid #ccc",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
                     }}
-                  >
-                    {m.date}
-                  </span>
+                >
+                    <span># {salonActif?.name}</span>
+
+                    {addingMember ? (
+                        <div style={{ display: "flex", gap: "0.5rem" }}>
+                            <select
+                                value={selectedUserId}
+                                onChange={(e) => setSelectedUserId(e.target.value)}
+                                style={{ padding: "0.3rem" }}
+                            >
+                                <option value="">-- Choisir un membre --</option>
+                                {availableUsers.map((u) => (
+                                    <option key={u.id} value={u.id}>
+                                        {u.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <button onClick={confirmAddMember}>Ajouter</button>
+                            <button onClick={() => setAddingMember(false)}>Annuler</button>
+                        </div>
+                    ) : (
+                        <button
+                            onClick={() => setAddingMember(true)}
+                            style={{ padding: "0.3rem 0.6rem", cursor: "pointer" }}
+                        >
+                            + Ajouter des membres
+                        </button>
+                    )}
+                </header>
+
+                <div style={{ flex: 1, padding: "1rem", overflowY: "auto" }}>
+                    {(messagesBySalon[activeSalonId] || []).map((m) => {
+                        const user = users.find((u) => u.id === m.userId) || {
+                            id: m.userId,
+                            name: m.userId,
+                        };
+                        return (
+                            <div
+                                key={m.id}
+                                style={{
+                                    display: "flex",
+                                    alignItems: "flex-start",
+                                    marginBottom: "1rem",
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        width: "40px",
+                                        height: "40px",
+                                        borderRadius: "50%",
+                                        backgroundColor: getColorFromString(user.name),
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        fontWeight: "bold",
+                                        marginRight: "0.75rem",
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    {user.name[0].toUpperCase()}
+                                </div>
+
+                                <div>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            gap: "0.5rem",
+                                            alignItems: "center",
+                                        }}
+                                    >
+                                        <strong>{user.name}</strong>
+                                        <span
+                                            style={{
+                                                fontSize: "0.75rem",
+                                                color: "gray",
+                                            }}
+                                        >
+                      {m.date}
+                    </span>
+                                    </div>
+                                    <div>{m.content}</div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                    <div ref={messagesEndRef} />
                 </div>
-                <div>{m.content}</div>
-              </div>
-            </div>
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
 
-        {typingUser && (
-          <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
-            {typingUser} est en train d’écrire...
-          </div>
-        )}
+                {typingUser && (
+                    <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
+                        {users.find((u) => u.id === typingUser)?.name} est en train d’écrire...
+                    </div>
+                )}
 
-        <div
-          style={{
-            display: "flex",
-            borderTop: "1px solid #ccc",
-            padding: "0.5rem",
-          }}
-        >
-          <input
-            style={{ flex: 1, padding: "0.5rem" }}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onFocus={() => setTypingUser(user)}
-            onBlur={() => setTypingUser(null)}
-            placeholder="Écrire un message..."
-            onKeyDown={(e) => e.key === "Enter" && sendMessage(text)}
-          />
-          <button
-            onClick={() => sendMessage(text)}
-            style={{ marginLeft: "0.5rem" }}
-          >
-            Envoyer
-          </button>
+                <div
+                    style={{
+                        display: "flex",
+                        borderTop: "1px solid #ccc",
+                        padding: "0.5rem",
+                    }}
+                >
+                    <input
+                        style={{ flex: 1, padding: "0.5rem" }}
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        placeholder="Écrire un message..."
+                        onKeyDown={(e) => e.key === "Enter" && sendMessage(text)}
+                    />
+                    <button
+                        onClick={() => sendMessage(text)}
+                        style={{ marginLeft: "0.5rem" }}
+                    >
+                        Envoyer
+                    </button>
+                </div>
+            </main>
         </div>
-      </main>
-    </div>
-  );
+    );
 }

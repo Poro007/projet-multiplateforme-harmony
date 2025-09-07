@@ -1,52 +1,113 @@
 import { useState, useEffect, useRef } from "react";
-
-const users = [
-    { id: "me", name: "Tom" },
-    { id: "elon", name: "Elon Musk" },
-    { id: "bill", name: "Bill Gates" },
-    { id: "steve", name: "Steve Jobs" },
-];
-
-const initialConversations = {
-    elon: [
-        { id: 1, userId: "elon", content: "Salut Tom", date: "10:15" },
-        { id: 2, userId: "me", content: "Yo Elon, ça va ?", date: "10:16" },
-    ],
-    bill: [
-        { id: 3, userId: "bill", content: "Hey Tom", date: "09:30" },
-    ],
-    steve: [],
-};
+import mockData from "../data/mocker.js";
+import { getHistorique, addToHistorique } from "../data/historiqueManager.js";
 
 export default function Messenger() {
-    const [conversations, setConversations] = useState(initialConversations);
-    const [selectedUser, setSelectedUser] = useState("elon");
+    const currentUserId = "1"; // Tom
+    const [dmConversations, setDmConversations] = useState(mockData.dm);
+    const [selectedUserId, setSelectedUserId] = useState("2");
     const [text, setText] = useState("");
     const [typingUser, setTypingUser] = useState(null);
 
     const messagesEndRef = useRef(null);
 
+    const [users, setUsers] = useState(
+        mockData.users.map(u => ({ ...u, online: true }))
+    );
+
+    useEffect(() => {
+        // Load history and merge with existing conversations
+        const historique = getHistorique();
+        setDmConversations(prev => {
+            const updatedDMs = [...prev];
+            historique.forEach(entry => {
+                const dmIndex = updatedDMs.findIndex(
+                    dm =>
+                        (dm.userId1 === entry.userId1 && dm.userId2 === entry.userId2) ||
+                        (dm.userId1 === entry.userId2 && dm.userId2 === entry.userId1)
+                );
+
+                if (dmIndex !== -1) {
+                    // Check if the message already exists
+                    const messageExists = updatedDMs[dmIndex].messages.some(
+                        msg => msg.id === entry.id
+                    );
+                    if (!messageExists) {
+                        updatedDMs[dmIndex].messages.push(entry);
+                    }
+                } else {
+                    updatedDMs.push({
+                        id: updatedDMs.length + 1,
+                        userId1: entry.userId1,
+                        userId2: entry.userId2,
+                        messages: [entry],
+                    });
+                }
+            });
+            return updatedDMs;
+        });
+    }, []);
+
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [conversations, selectedUser]);
+    }, [dmConversations, selectedUserId]);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setUsers(prev =>
+                prev.map(u =>
+                    u.id !== currentUserId ? { ...u, online: Math.random() > 0.3 } : u
+                )
+            );
+        }, 5000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const getUserById = (id) => users.find(u => u.id === id);
+
+    const getDM = (userId1, userId2) => {
+        return dmConversations.find(
+            dm =>
+                (dm.userId1 === userId1 && dm.userId2 === userId2) ||
+                (dm.userId1 === userId2 && dm.userId2 === userId1)
+        );
+    };
 
     const sendMessage = (msgText) => {
         if (!msgText.trim()) return;
 
-        const newMsg = {
+        const newMessage = {
             id: Date.now(),
-            userId: "me",
+            userId: currentUserId,
             content: msgText,
-            date: new Date().toLocaleTimeString(),
+            date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         };
 
-        setConversations((prev) => ({
-            ...prev,
-            [selectedUser]: [...(prev[selectedUser] || []), newMsg],
-        }));
+        // Save the message to history
+        addToHistorique({
+            userId1: currentUserId,
+            userId2: selectedUserId,
+            ...newMessage,
+        });
+
+        setDmConversations(prev => {
+            const dmIndex = prev.findIndex(
+                dm =>
+                    (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
+                    (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
+            );
+
+            if (dmIndex !== -1) {
+                const newDM = { ...prev[dmIndex], messages: [...prev[dmIndex].messages, newMessage] };
+                return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
+            } else {
+                return [...prev, { id: prev.length + 1, userId1: currentUserId, userId2: selectedUserId, messages: [newMessage] }];
+            }
+        });
+
         setText("");
 
-        setTypingUser(selectedUser);
+        setTypingUser(selectedUserId);
         setTimeout(() => {
             const autoReply = {
                 id: Date.now() + 1,
@@ -59,6 +120,30 @@ export default function Messenger() {
                 ...prev,
                 [selectedUser]: [...(prev[selectedUser] || []), autoReply],
             }));
+
+                userId: selectedUserId,
+                content: "Réponse automatique !",
+                date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            };
+
+            // Save the auto-reply message to history
+            addToHistorique({
+                userId1: selectedUserId,
+                userId2: currentUserId,
+                ...autoReply,
+            });
+
+            setDmConversations(prev => {
+                const dmIndex = prev.findIndex(
+                    dm =>
+                        (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
+                        (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
+                );
+
+                const newDM = { ...prev[dmIndex], messages: [...prev[dmIndex].messages, autoReply] };
+                return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
+            });
+
             setTypingUser(null);
 
             /**
@@ -75,38 +160,65 @@ export default function Messenger() {
         }, 1500);
     };
 
+    const userDMs = dmConversations
+        .filter(dm => dm.userId1 === currentUserId || dm.userId2 === currentUserId)
+        .map(dm => {
+            const otherUserId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
+            const otherUser = getUserById(otherUserId);
+            const lastMessage = dm.messages.at(-1);
+            return { ...dm, otherUser, lastMessage };
+        });
+
+    const currentDM = getDM(currentUserId, selectedUserId) || { messages: [] };
 
     return (
         <div style={{ display: "flex", height: "100vh" }}>
             <aside style={{ width: "250px", borderRight: "1px solid #ccc", padding: "1rem" }}>
                 <h2>Contacts</h2>
-                {users.filter((u) => u.id !== "me").map((u) => (
+                {userDMs.map(dm => (
                     <div
-                        key={u.id}
+                        key={dm.id}
                         style={{
                             padding: "0.5rem",
                             cursor: "pointer",
-                            border: selectedUser === u.id ? "1px solid #ccc" : "transparent",
+                            border: selectedUserId === dm.otherUser.id ? "1px solid #ccc" : "transparent",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.5rem"
                         }}
-                        onClick={() => setSelectedUser(u.id)}
+                        onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
-                        {u.name}
+            <span
+                style={{
+                    width: "10px",
+                    height: "10px",
+                    borderRadius: "50%",
+                    backgroundColor: dm.otherUser.online ? "green" : "gray",
+                    display: "inline-block",
+                }}
+            />
+                        <div>
+                            <div>{dm.otherUser.name}</div>
+                            <div style={{ fontSize: "0.8rem", color: "gray" }}>
+                                {dm.lastMessage ? dm.lastMessage.content : "Aucun message"}
+                            </div>
+                        </div>
                     </div>
                 ))}
             </aside>
 
             <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
                 <header style={{ padding: "1rem", borderBottom: "1px solid #ccc" }}>
-                    {users.find((u) => u.id === selectedUser)?.name}
+                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.online ? "🟢" : "⚪"}
                 </header>
 
                 <div style={{ flex: 1, padding: "1rem", overflowY: "auto" }}>
-                    {(conversations[selectedUser] || []).map((m) => (
+                    {currentDM.messages.map(m => (
                         <div
                             key={m.id}
                             style={{
                                 display: "flex",
-                                justifyContent: m.userId === "me" ? "flex-end" : "flex-start",
+                                justifyContent: m.userId === currentUserId ? "flex-end" : "flex-start",
                                 marginBottom: "0.5rem",
                             }}
                         >
@@ -119,18 +231,16 @@ export default function Messenger() {
                                 }}
                             >
                                 {m.content}
-                                <div style={{ fontSize: "0.7rem", color: "gray", textAlign: "right" }}>
-                                    {m.date}
-                                </div>
+                                <div style={{ fontSize: "0.7rem", color: "gray", textAlign: "right" }}>{m.date}</div>
                             </div>
                         </div>
                     ))}
                     <div ref={messagesEndRef} />
                 </div>
 
-                {typingUser === selectedUser && (
+                {typingUser === selectedUserId && (
                     <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
-                        {users.find((u) => u.id === typingUser)?.name} est en train d’écrire...
+                        {getUserById(typingUser)?.name} est en train d’écrire...
                     </div>
                 )}
 
@@ -138,13 +248,11 @@ export default function Messenger() {
                     <input
                         style={{ flex: 1, padding: "0.5rem" }}
                         value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && sendMessage(text)}
+                        onChange={e => setText(e.target.value)}
+                        onKeyDown={e => e.key === "Enter" && sendMessage(text)}
                         placeholder="Écrire un message..."
                     />
-                    <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>
-                        Envoyer
-                    </button>
+                    <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>Envoyer</button>
                 </div>
             </main>
         </div>
