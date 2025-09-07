@@ -1,5 +1,5 @@
 import {Container, Nav, Navbar} from 'react-bootstrap';
-import {NavLink} from 'react-router-dom';
+import {NavLink, useNavigate} from 'react-router-dom';
 
 
 /**
@@ -8,7 +8,18 @@ import {NavLink} from 'react-router-dom';
  * @returns {JSX.Element}
  * @constructor
  */
-function BarreDeNavigation() {
+function BarreDeNavigation({ session, onLogout }) {
+
+    const navigate = useNavigate();
+
+    /**
+     * Gere la navigation du logout
+     */
+    const handleClickLogout = () => {
+        onLogout();
+        navigate("/"); // redirige vers home
+    };
+
     return (
         <Navbar className='BardeNavigation'>
             <Container>
@@ -18,11 +29,16 @@ function BarreDeNavigation() {
                     <Nav.Link as={NavLink} to='salons'>Salons </Nav.Link>
                     <Nav.Link as={NavLink} to='messages-privés'>Messages privés </Nav.Link>
                     <Nav.Link as={NavLink} to='profil'>Profil </Nav.Link>
-                    <Nav.Link as={NavLink} to='connection'>Connexion </Nav.Link>
+
+                    {session?.loggedIn ? (
+                        <Nav.Link onClick={handleClickLogout}>Déconnexion</Nav.Link>
+                    ) : (
+                        <Nav.Link as={NavLink} to='connection'>Connexion</Nav.Link>
+                    )}
                 </Nav>
             </Container>
         </Navbar>
     );
 }
 
-export default (BarreDeNavigation);
+export default BarreDeNavigation;
