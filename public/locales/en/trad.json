@@ -1,5 +1,23 @@
 {
-  "pageAccueil": "welcome page",
-  "contacts": "Contacts",
-  "send": "Send"
+  "pageAccueil": "Home Page ",
+  "contacts": "Contacts ",
+  "send": "Send ",
+  "accueil": "Home ",
+  "salons": "Channels ",
+  "profil": "Profile ",
+  "deconnexion": "Logout ",
+  "connexion": "Login ",
+  "DM": "Direct Messages ",
+  "messalons": "My Channels ",
+  "creerSalon": "Create a channel ",
+  "rajoter": "Add members ",
+  "creer": "Create ",
+  "annuler": "Cancel ",
+  "ajouter": "Add ",
+  "écrireMessage": "Write a message... ",
+  "enTraitDeTaper": "is typing... ",
+  "seConnecter": "Log in ",
+  "erreurPseudo": "Error: Username already taken ",
+  "copyright": "© 2025 Harmony. All rights reserved. ",
+  "pseudoUser": "User's username "
 }
