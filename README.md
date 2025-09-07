@@ -2,8 +2,8 @@
 
 ## OBJECTIF
 
-Le but est de faire une application de chat (potentiellement vidéo et audio) multiplateforme en utilisant electron, dans 
-notre cas, avec react et vite en plus.
+Le but est de faire une application de chat (potentiellement vidéo et audio) multi-plateforme en utilisant electron, dans 
+notre cas, avec react et vite en supplément.
 
 ## CHOIX TECHNIQUES
 - Electron
@@ -18,7 +18,7 @@ notre cas, avec react et vite en plus.
 - npm ou yarn
 - Un éditeur de texte (Visual Studio Code, WebStorm, etc.)
 - Un terminal (Git Bash, PowerShell, cmd, wsl, etc.)
-- une connexion internet
+- Une connexion internet
 
 ## INSTALLATION ET LANCEMENT DU PROJET
 1. Cloner le dépôt GitHub du projet avec la commande `git clone <https://github.com/Poro007/projet-multiplateforme-harmony.git>`.
@@ -27,24 +27,25 @@ notre cas, avec react et vite en plus.
 4. Démarrer l'application en utilisant la commande `npm run dev`.
 
 ## BUILD
-sera fait pour le prochain controle
+Sera effectué pour le prochain contrôle.
 
 ## TEST
-pour les test nous utilison surtout des test manuel. ex, pour le test de la détection résaux, on doit passer par le dev 
-tool pour simuler une perte de connexion. dans d'autre cas on crées des réponse automatique. Changer de compte permet 
-de voir qu'il y a bien une persistance des données.
+Pour les tests, nous utilisons surtout des tests manuels. Par exemple, pour le test de la détection réseaux, 
+on doit passer par le dev tool pour simuler une perte de connexion. Dans d'autres cas, on crée des réponses automatiques.
+Changer de compte permet de voir qu'il y a bien une persistance des données.
 
 ## LIMITATIONS ET AMÉLIORATIONS FUTURES
-- l'application contiens des bugs, ils est aussi trés l'imité en terme de fonctionnalité.
-- na pas de buld pour le moment. 
+- L'application contient des bugs, elle est aussi très limité en termes de fonctionnalité.
+- Il n'y a pas de build pour le moment. 
 
-### améliorations futures
-- le code doit être plus clean. les scripts pour le salons et les dm on beacoup de ligne. Il y aura du découpage a faire pour les rendrent plus lisible.
+### Améliorations Futures
+- Le code doit être plus clean. Les scripts pour les salons et les messages privés ont beaucoup de lignes. Il y aura 
+du découpage à faire pour les rendre plus facilement lisibles.
 - l'interface est très basique, il y a moyen de faire beaucoup mieux. plus de css, d'animation, etc.
-- Le builds doit être fait pour le prochain controle aussi. 
+- Les builds doivent être faits pour le prochain contrôle. 
 
 #### Auteurs
-- Eddi rousseau
+- Eddi Rousseau
 - Alex Heroux
 - Maxime Nobert
 - Tommy Desjardins
