@@ -1,9 +1,19 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import {useState} from 'react';
+import {useNavigate} from 'react-router-dom';
 import {useTranslation} from "react-i18next";
+import {getUsers, addUser, getHistorique} from "../data/historiqueManager"; // adapte le chemin
 
-export default function Auth({ onLogin }) {
+/**
+ * Composant de gestion de l'authentification (connexion / création de compte).
+ * Si le pseudo n'existe pas, un nouveau compte est créé.
+ * Si le pseudo existe, le mot de passe est vérifié.
+ * @param onLogin
+ * @returns {JSX.Element}
+ * @constructor
+ */
+export default function Auth({onLogin}) {
     const [pseudo, setPseudo] = useState('');
+    const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const navigate = useNavigate();
     const {t} = useTranslation();
@@ -11,31 +21,39 @@ export default function Auth({ onLogin }) {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (!pseudo.trim()) {
-            setError("Veuillez entrer un pseudo");
+        if (!pseudo.trim() || !password.trim()) {
+            setError(t("erreurConnexion"));
             return;
         }
 
-        // Récupère tous les utilisateurs (objets {id, name})
-        const users = JSON.parse(localStorage.getItem("users") || "[]");
+        // Récupère tous les utilisateurs via la méthode dédiée
+        const users = getUsers();
 
-        // Vérifie si le pseudo existe déjà
-        if (users.some(u => u.name === pseudo.trim())) {
-            setError("Ce pseudo existe déjà");
+        // Cherche si le pseudo existe déjà (case insensitive conseillé)
+        const existingUser = users.find(
+            u => u.name.toLowerCase() === pseudo.trim().toLowerCase()
+        );
+
+        if (existingUser) {
+            if (existingUser.password === password) {
+                // Mot de passe OK : connexion
+                localStorage.setItem("current_user", JSON.stringify(existingUser));
+                getHistorique(); // Init historique si besoin
+                onLogin(existingUser);
+                navigate("/");
+            } else {
+                setError(t("erreurConnexion"));
+            }
             return;
         }
 
-        // Génère un id unique
+        // Création d'un nouvel utilisateur
         const id = Date.now().toString();
-
-        // Crée le nouvel utilisateur
-        const newUser = { id, name: pseudo.trim() };
-        users.push(newUser);
-        localStorage.setItem("users", JSON.stringify(users));
+        const newUser = {id, name: pseudo.trim(), password};
+        addUser(newUser);
         localStorage.setItem("current_user", JSON.stringify(newUser));
-
-        onLogin(newUser); // Passe l'objet utilisateur complet
-
+        getHistorique(); // Init historique si besoin
+        onLogin(newUser);
         navigate("/");
     }
 
@@ -47,11 +65,19 @@ export default function Auth({ onLogin }) {
                     type="text"
                     value={pseudo}
                     onChange={e => setPseudo(e.target.value)}
-                    placeholder="Pseudo"
+                    placeholder={t('pseudoUser')}
+                    autoComplete="username"
+                />
+                <input
+                    type="password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder={t('passWord') || "Mot de passe"}
+                    autoComplete="current-password"
                 />
                 <button type="submit">{t('seConnecter')}</button>
             </form>
-            {error && <p style={{ color: "red" }}>{error}</p>}
+            {error && <p style={{color: "red"}}>{error}</p>}
         </div>
     )
 }
