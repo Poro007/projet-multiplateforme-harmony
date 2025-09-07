@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import mockData from "../data/mocker.js";
 
 export default function Salons() {
-    const [users, setUsers] = useState(mockData.users);
+    const [users, setUsers] = useState(mockData.users.map(u => ({ ...u, online: true })));
     const [salons, setSalons] = useState(mockData.salons);
     const [messagesBySalon, setMessagesBySalon] = useState(mockData.messagesSalons);
 
@@ -25,83 +25,6 @@ export default function Salons() {
         }
         return `hsl(${hash % 360}, 60%, 70%)`;
     };
-  
-    setMessages((prev) => [...prev, newMsg]);
-    setText("");
-    setTypingUser(null);
-
-    // Simule Elon qui répond après 1.5s
-    setTypingUser("Elon Musk");
-    setTimeout(() => {
-      const autoReply = {
-        id: Date.now() + 1,
-        userId: "Elon Musk",
-        content: "Réponse automatique !",
-        date: new Date().toLocaleTimeString(),
-      };
-
-      setMessages((prev) => [...prev, autoReply]);
-      setTypingUser(null);
-
-      /**
-       * Notification du message reçu seulement en hors focus
-       */
-      if (document.hidden && Notification.permission === "granted") {
-        new Notification(autoReply.userId, {
-          body: autoReply.content,
-          icon: "/public/harmony.png",
-        });
-      }
-    }, 1500);
-
-
-  };
-
-  return (
-    <div style={{ display: "flex", height: "100vh"}}>
-      <aside
-        style={{
-          width: "250px",
-          borderRight: "1px solid #ccc",
-          padding: "1rem",
-        }}>
-        <h2>Utilisateurs</h2>
-        {users.map((u) => (
-          <div
-            key={u.id}
-            style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-            <span
-              style={{
-                width: "10px",
-                height: "10px",
-                borderRadius: "50%",
-                backgroundColor: u.online ? "green" : "gray",
-                display: "inline-block"}}/>
-            <span>{u.name}</span>
-          </div>
-        ))}
-      </aside>
-
-      <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-        <header
-          style={{ padding: "1rem", borderBottom: "1px solid #ccc" }}
-        >
-          # {channelId}
-        </header>
-
-        <div
-          style={{ flex: 1, padding: "1rem", overflowY: "auto" }}
-        >
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                marginBottom: "1rem",
-              }}
-            >
-              <div
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -111,7 +34,7 @@ export default function Salons() {
         const interval = setInterval(() => {
             setUsers((prev) =>
                 prev.map((u) =>
-                    u.id === "2" ? { ...u, online: Math.random() > 0.3 } : u
+                    u.id !== userId ? { ...u, online: Math.random() > 0.3 } : u
                 )
             );
         }, 5000);
@@ -125,7 +48,7 @@ export default function Salons() {
             id: Date.now(),
             userId,
             content: msgText,
-            date: new Date().toLocaleTimeString(),
+            date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         };
 
         setMessagesBySalon((prev) => ({
@@ -136,7 +59,11 @@ export default function Salons() {
         setText("");
         setTypingUser(null);
 
-        setTypingUser("2");
+        // Simulate other user typing and replying after 1.5s
+        // Pick a random user from the salon (except self), fallback to "2"
+        const salon = salons.find(s => s.id === activeSalonId);
+        const otherMemberId = (salon?.members || []).find(id => id !== userId) || "2";
+        setTypingUser(otherMemberId);
         setTimeout(() => {
             setMessagesBySalon((prev) => ({
                 ...prev,
@@ -144,13 +71,24 @@ export default function Salons() {
                     ...(prev[activeSalonId] || []),
                     {
                         id: Date.now() + 1,
-                        userId: "2",
+                        userId: otherMemberId,
                         content: "Réponse automatique !",
-                        date: new Date().toLocaleTimeString(),
+                        date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
                     },
                 ],
             }));
             setTypingUser(null);
+
+            /**
+             * Notification du message reçu seulement en hors focus
+             */
+            if (document.hidden && Notification.permission === "granted") {
+                const userName = users.find(u => u.id === otherMemberId)?.name || "Utilisateur";
+                new Notification(userName, {
+                    body: "Réponse automatique !",
+                    icon: "/public/harmony.png",
+                });
+            }
         }, 1500);
     };
 
@@ -341,8 +279,8 @@ export default function Salons() {
                                                 color: "gray",
                                             }}
                                         >
-                      {m.date}
-                    </span>
+                                            {m.date}
+                                        </span>
                                     </div>
                                     <div>{m.content}</div>
                                 </div>
@@ -354,7 +292,7 @@ export default function Salons() {
 
                 {typingUser && (
                     <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
-                        {users.find((u) => u.id === typingUser)?.name} est en train d’écrire...
+                        {users.find((u) => u.id === typingUser)?.name || "Quelqu’un"} est en train d’écrire...
                     </div>
                 )}
 
