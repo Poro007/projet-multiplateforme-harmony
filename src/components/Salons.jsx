@@ -1,6 +1,12 @@
 import {useState, useEffect, useRef} from "react";
 import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
 import {useTranslation} from "react-i18next";
+import SalonList from "./Salons/SalonList.jsx";
+import SalonHeader from "./Salons/SalonHeader.jsx";
+import SalonMembers from "./Salons/SalonMembers.jsx";
+import ChatMessages from "./Shared/ChatMessages.jsx";
+import ChatInput from "./Shared/ChatInput.jsx";
+import SalonsMessages from "./Salons/SalonsMessages.jsx";
 
 /**
  * Composant principal de gestion des salons de discussion.
@@ -33,6 +39,10 @@ export default function Salons() {
     const [selectedUserId, setSelectedUserId] = useState("");
 
     const messagesEndRef = useRef(null);
+
+    const [reloadHistorique, setReloadHistorique] = useState(0);
+
+
 
     // Charge salons/messages depuis l'historique commun
     useEffect(() => {
@@ -123,6 +133,7 @@ export default function Salons() {
         };
 
         addToHistorique(newMsg);
+        setReloadHistorique(r => r + 1);
 
         setMessagesBySalon(prev => ({
             ...prev,
@@ -200,242 +211,55 @@ export default function Salons() {
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
-            {/* Liste des salons */}
-            <aside
-                style={{
-                    width: "250px",
-                    borderRight: "1px solid #ccc",
-                    padding: "1rem",
-                }}
-            >
-                <h2>{t('messalons')}</h2>
-                {userSalons.map(s => (
-                    <div
-                        key={s.id}
-                        onClick={() => setActiveSalonId(s.id)}
-                        style={{
-                            padding: "0.5rem",
-                            cursor: "pointer",
-                            border: activeSalonId === s.id ? "1px solid #ccc" : "transparent",
-                            borderRadius: "5px",
-                            marginBottom: "0.25rem",
-                        }}
-                    >
-                        # {s.name}
+            <aside style={{width: "250px", borderRight: "1px solid #ccc", padding: "1rem"}}>
+                <SalonList
+                    userSalons={userSalons}
+                    activeSalonId={activeSalonId}
+                    setActiveSalonId={setActiveSalonId}
+                    addingSalon={addingSalon}
+                    setAddingSalon={setAddingSalon}
+                    newSalonName={newSalonName}
+                    setNewSalonName={setNewSalonName}
+                    confirmAddSalon={confirmAddSalon}
+                    t={t}
+                />
+            </aside>
+            <main>
+                <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t} />
+                <SalonMembers salonMembers={salonMembers} t={t} />
+                <SalonsMessages messages={messagesBySalon[activeSalonId] || []} users={users} getColorFromString={getColorFromString} />
+                {typingUser && (
+                    <div style={{fontStyle: "italic", color: "#888", margin: "0.5rem 0"}}>
+                        {users.find(u => u.id === typingUser)?.name} {t("ecrit")}
                     </div>
-                ))}
+                )}
 
-                {addingSalon ? (
-                    <div style={{marginTop: "1rem"}}>
-                        <input
-                            type="text"
-                            placeholder="Nom du salon..."
-                            value={newSalonName}
-                            onChange={e => setNewSalonName(e.target.value)}
-                            onKeyDown={e => e.key === "Enter" && confirmAddSalon()}
-                            style={{width: "100%", padding: "0.5rem", marginBottom: "0.5rem"}}
-                            autoFocus
-                        />
-                        <div style={{display: "flex", gap: "0.5rem"}}>
-                            <button onClick={confirmAddSalon} style={{flex: 1, padding: "0.5rem"}}>
-                                {t('creer')}
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setAddingSalon(false);
-                                    setNewSalonName("");
-                                }}
-                                style={{flex: 1, padding: "0.5rem"}}
-                            >
-                                {t('annuler')}
-                            </button>
-                        </div>
+                <ChatInput text={text} setText={setText} sendMessage={sendMessage} t={t} />
+
+                {addingMember ? (
+                    <div style={{marginLeft: "1rem", display: "flex", gap: "0.5rem"}}>
+                        <select
+                            value={selectedUserId}
+                            onChange={e => setSelectedUserId(e.target.value)}
+                            style={{padding: "0.3rem"}}
+                        >
+                            <option value="">-- Choisir un membre --</option>
+                            {availableUsers.map(u => (
+                                <option key={u.id} value={u.id}>
+                                    {u.name}
+                                </option>
+                            ))}
+                        </select>
+                        <button onClick={confirmAddMember}>{t('ajouter')}</button>
+                        <button onClick={() => setAddingMember(false)}>{t('annuler')}</button>
                     </div>
                 ) : (
                     <button
-                        onClick={() => setAddingSalon(true)}
-                        style={{
-                            marginTop: "1rem",
-                            padding: "0.5rem",
-                            width: "100%",
-                            cursor: "pointer",
-                        }}
+                        onClick={() => setAddingMember(true)}
+                        style={{marginLeft: "0.5rem", padding: "0.3rem 0.6rem", cursor: "pointer"}}
                     >
-                        {t('creerSalon')}
+                        {t('rajoter')}
                     </button>
-                )}
-            </aside>
-
-            {/* Chat principal */}
-            <main style={{flex: 1, display: "flex", flexDirection: "column"}}>
-                <header
-                    style={{
-                        padding: "1rem",
-                        borderBottom: "1px solid #ccc",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                    }}
-                >
-                    <span># {salonActif?.name}</span>
-                    <span>
-                        <strong>{currentUser?.name}</strong>
-                        <span
-                            style={{
-                                width: "10px",
-                                height: "10px",
-                                borderRadius: "50%",
-                                backgroundColor: users.find(u => u.id === userId)?.online ? "green" : "gray",
-                                display: "inline-block",
-                                marginLeft: "0.5rem",
-                            }}
-                        />
-                    </span>
-                </header>
-
-                {/* Liste des membres du salon actif */}
-                {salonActif && (
-                    <div style={{
-                        padding: "0.5rem 1rem",
-                        borderBottom: "1px solid #eee",
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "1rem",
-                    }}>
-                        <strong>{t("membres")}</strong>
-                        {salonMembers.map(m => (
-                            <span
-                                key={m.id}
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "0.3rem",
-                                    padding: "0.15rem 0.6rem",
-                                    borderRadius: "12px",
-                                    boxShadow: "0 1px 2px #0001",
-                                }}
-                            >
-                                <span
-                                    style={{
-                                        width: "10px",
-                                        height: "10px",
-                                        borderRadius: "50%",
-                                        backgroundColor: m.online ? "green" : "gray",
-                                        display: "inline-block",
-                                    }}
-                                />
-                                <span>{m.name}</span>
-                            </span>
-                        ))}
-                    </div>
-                )}
-
-                {/* Messages */}
-                {salonActif && (
-                    <>
-                        <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
-                            {(messagesBySalon[activeSalonId] || []).map(m => {
-                                const sender = users.find(u => u.id === m.userId);
-                                return (
-                                    <div
-                                        key={m.id}
-                                        style={{
-                                            display: "flex",
-                                            alignItems: "flex-start",
-                                            marginBottom: "1rem",
-                                        }}
-                                    >
-                                        <div
-                                            style={{
-                                                width: "40px",
-                                                height: "40px",
-                                                borderRadius: "50%",
-                                                backgroundColor: getColorFromString(sender?.name || ""),
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                                fontWeight: "bold",
-                                                marginRight: "0.75rem",
-                                                flexShrink: 0,
-                                            }}
-                                        >
-                                            {sender?.name?.[0]?.toUpperCase() || "?"}
-                                        </div>
-                                        <div>
-                                            <div
-                                                style={{
-                                                    display: "flex",
-                                                    gap: "0.5rem",
-                                                    alignItems: "center",
-                                                }}
-                                            >
-                                                <strong>{sender?.name || "?"}</strong>
-                                                <span style={{fontSize: "0.75rem", color: "gray"}}>
-                                                    {m.date}
-                                                </span>
-                                            </div>
-                                            <div>{m.content}</div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                            <div ref={messagesEndRef}/>
-                        </div>
-
-                        {typingUser && (
-                            <div style={{padding: "0.5rem 1rem", color: "gray"}}>
-                                {users.find(u => u.id === typingUser)?.name || "Quelqu’un"} est en train d’écrire...
-                            </div>
-                        )}
-
-                        {/* Input et actions */}
-                        <div
-                            style={{
-                                display: "flex",
-                                borderTop: "1px solid #ccc",
-                                padding: "0.5rem",
-                            }}
-                        >
-                            <input
-                                style={{flex: 1, padding: "0.5rem"}}
-                                value={text}
-                                onChange={e => setText(e.target.value)}
-                                placeholder="Écrire un message..."
-                                onKeyDown={e => e.key === "Enter" && sendMessage(text)}
-                            />
-                            <button
-                                onClick={() => sendMessage(text)}
-                                style={{marginLeft: "0.5rem"}}
-                            >
-                                {t('send')}
-                            </button>
-                            {addingMember ? (
-                                <div style={{marginLeft: "1rem", display: "flex", gap: "0.5rem"}}>
-                                    <select
-                                        value={selectedUserId}
-                                        onChange={e => setSelectedUserId(e.target.value)}
-                                        style={{padding: "0.3rem"}}
-                                    >
-                                        <option value="">-- Choisir un membre --</option>
-                                        {availableUsers.map(u => (
-                                            <option key={u.id} value={u.id}>
-                                                {u.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <button onClick={confirmAddMember}>{t('ajouter')}</button>
-                                    <button onClick={() => setAddingMember(false)}>{t('annuler')}</button>
-                                </div>
-                            ) : (
-                                <button
-                                    onClick={() => setAddingMember(true)}
-                                    style={{marginLeft: "0.5rem", padding: "0.3rem 0.6rem", cursor: "pointer"}}
-                                >
-                                    {t('rajoter')}
-                                </button>
-                            )}
-                        </div>
-                    </>
                 )}
             </main>
         </div>

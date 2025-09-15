@@ -12,7 +12,7 @@ export default function SalonList({
                                       t
                                   }) {
     return (
-        <aside style={{width: "250px", borderRight: "1px solid #ccc", padding: "1rem"}}>
+        <div>
             <h2>{t('messalons')}</h2>
             {userSalons.map(s => (
                 <div
@@ -68,6 +68,6 @@ export default function SalonList({
                     {t('creerSalon')}
                 </button>
             )}
-        </aside>
+        </div>
     );
 }
