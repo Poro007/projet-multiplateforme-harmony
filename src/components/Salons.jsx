@@ -4,7 +4,6 @@ import {useTranslation} from "react-i18next";
 import SalonList from "./Salons/SalonList.jsx";
 import SalonHeader from "./Salons/SalonHeader.jsx";
 import SalonMembers from "./Salons/SalonMembers.jsx";
-import ChatMessages from "./Shared/ChatMessages.jsx";
 import ChatInput from "./Shared/ChatInput.jsx";
 import SalonsMessages from "./Salons/SalonsMessages.jsx";
 
