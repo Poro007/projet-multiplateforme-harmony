@@ -42,8 +42,7 @@ export default function Salons() {
 
     const messagesEndRef = useRef(null);
 
-    const [ setReloadHistorique] = useState(0);
-
+    const [setReloadHistorique] = useState(0);
 
 
     // Charge salons/messages depuis l'historique commun
@@ -91,6 +90,7 @@ export default function Salons() {
             console.log(result);
             setUserSalons(result?.data || []);
         }
+
         fetchSalons();
     }, [userId]);
 
@@ -183,7 +183,7 @@ export default function Salons() {
     // Création d'un salon (l'utilisateur connecté est automatiquement membre du salon)
     const confirmAddSalon = async () => {
         if (!newSalonName.trim()) return;
-        const newSalon = { name: newSalonName.trim()};
+        const newSalon = {name: newSalonName.trim()};
         const userId = currentUser?.id;
 
         const createdSalon = await createSalon(newSalon);
@@ -201,8 +201,17 @@ export default function Salons() {
     };
 
     // Ajout de membre (sauvegardé dans l'historique)
-    const confirmAddMember = () => {
+    const confirmAddMember = async () => {
         if (!selectedUserId || !activeSalonId) return;
+        //Ici ont rajoutent les gens à l'api
+        const addedMember = await addMemberToSalon(activeSalonId, selectedUserId);
+        if (addedMember.error) {
+            //wont EVER happen because the api isn't shitty.
+            console.log("igkms error adding member to salon:", addedMember.error);
+            return;
+        }
+
+        //TODO enlever tout ca une fois l'api fini.
         addToHistorique({type: "add_member", salonId: activeSalonId, userId: selectedUserId});
         setSalons(prev =>
             prev.map(s =>
@@ -216,6 +225,9 @@ export default function Salons() {
     };
 
     const salonActif = getSalonsById(activeSalonId);
+
+    //TODO remplacer par une requete api
+
     const availableUsers = users.filter(
         u => !(salonActif?.members || []).includes(u.id)
     );
@@ -241,16 +253,17 @@ export default function Salons() {
                 />
             </aside>
             <main>
-                <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t} />
-                <SalonMembers salonMembers={salonMembers} t={t} />
-                <SalonsMessages messages={messagesBySalon[activeSalonId] || []} users={users} getColorFromString={getColorFromString} />
+                <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t}/>
+                <SalonMembers salonMembers={salonMembers} t={t}/>
+                <SalonsMessages messages={messagesBySalon[activeSalonId] || []} users={users}
+                                getColorFromString={getColorFromString}/>
                 {typingUser && (
                     <div style={{fontStyle: "italic", color: "#888", margin: "0.5rem 0"}}>
                         {users.find(u => u.id === typingUser)?.name} {t("ecrit")}
                     </div>
                 )}
 
-                <ChatInput text={text} setText={setText} sendMessage={sendMessage} t={t} />
+                <ChatInput text={text} setText={setText} sendMessage={sendMessage} t={t}/>
 
                 {addingMember ? (
                     <div style={{marginLeft: "1rem", display: "flex", gap: "0.5rem"}}>

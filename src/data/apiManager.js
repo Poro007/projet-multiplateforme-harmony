@@ -11,6 +11,11 @@ export function getSalons() {
         .then((response) => response.data);
 }
 
+/**
+ * get un salon par son id
+ * @param salonId
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
 export function getSalonsById(salonId) {
     return axios.get(`${apiBaseUrl}/salons/${salonId}`)
         .then((response) => response.data);
@@ -23,6 +28,16 @@ export function getSalonsById(salonId) {
  */
 export function getSalonsByUser(userId) {
     return axios.get(`${apiBaseUrl}/salons_members/${userId}/salons`)
+        .then((response) => response.data);
+}
+
+/**
+ * get les membres d'un salon
+ * @param salonId
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getUserBySalon(salonId) {
+    return axios.get(`${apiBaseUrl}/salons_members/${salonId}/members`)
         .then((response) => response.data);
 }
 
