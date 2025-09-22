@@ -1,5 +1,4 @@
 import React from "react";
-import getSalons from "../../data/apiManager.js";
 
 export default function SalonList({
                                       userSalons,
@@ -12,9 +11,6 @@ export default function SalonList({
                                       confirmAddSalon,
                                       t
                                   }) {
-    const listSalon = getSalons()
-    console.log(listSalon)
-
 
     return (
         <div>

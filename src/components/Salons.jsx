@@ -6,6 +6,7 @@ import SalonHeader from "./Salons/SalonHeader.jsx";
 import SalonMembers from "./Salons/SalonMembers.jsx";
 import ChatInput from "./Shared/ChatInput.jsx";
 import SalonsMessages from "./Salons/SalonsMessages.jsx";
+import {addMemberToSalon, createSalon, getSalonsById, getSalonsByUser} from "../data/apiManager.js";
 
 /**
  * Composant principal de gestion des salons de discussion.
@@ -18,6 +19,8 @@ export default function Salons() {
     const currentUser = getUserInfo();
     const userId = currentUser?.id;
     const {t} = useTranslation();
+    const [userSalons, setUserSalons] = useState([]);
+
 
     // Utilisateurs (avec présence simulée)
     const [users, setUsers] = useState(() =>
@@ -39,11 +42,12 @@ export default function Salons() {
 
     const messagesEndRef = useRef(null);
 
-    const [reloadHistorique, setReloadHistorique] = useState(0);
+    const [ setReloadHistorique] = useState(0);
 
 
 
     // Charge salons/messages depuis l'historique commun
+    // On garde l'historique pour le moment, mais normalement les messages devrait pas être la.
     useEffect(() => {
         const historique = getHistorique();
         let salonsFromHistory = [];
@@ -81,8 +85,14 @@ export default function Salons() {
         setMessagesBySalon(messagesFromHistory);
     }, []);
 
-    // Calcule les salons dont l'utilisateur courant est membre
-    const userSalons = salons.filter(salon => (salon.members || []).includes(userId));
+    useEffect(() => {
+        async function fetchSalons() {
+            const result = await getSalonsByUser(userId);
+            console.log(result);
+            setUserSalons(result?.data || []);
+        }
+        fetchSalons();
+    }, [userId]);
 
     // Salon actif par défaut
     useEffect(() => {
@@ -171,14 +181,21 @@ export default function Salons() {
     };
 
     // Création d'un salon (l'utilisateur connecté est automatiquement membre du salon)
-    const confirmAddSalon = () => {
+    const confirmAddSalon = async () => {
         if (!newSalonName.trim()) return;
-        const newId = String(Date.now());
-        const newSalon = {type: "salon", id: newId, name: newSalonName.trim(), members: [userId]};
-        addToHistorique(newSalon);
-        setSalons(prev => [...prev, {id: newId, name: newSalonName.trim(), members: [userId]}]);
-        setMessagesBySalon(prev => ({...prev, [newId]: []}));
-        setActiveSalonId(newId);
+        const newSalon = { name: newSalonName.trim()};
+        const userId = currentUser?.id;
+
+        const createdSalon = await createSalon(newSalon);
+        const newSalownId = createdSalon.data.id;
+        console.log("igkms created", createdSalon.data.id);
+        const addMember = await addMemberToSalon(newSalownId, userId);
+        if (addMember.error) {
+            console.log("igkms error adding member to salon:", addMember.error);
+            return;
+        }
+        setUserSalons(prev => [...prev, createdSalon.data]);
+        setActiveSalonId(createdSalon.data.id);
         setAddingSalon(false);
         setNewSalonName("");
     };
@@ -198,7 +215,7 @@ export default function Salons() {
         setSelectedUserId("");
     };
 
-    const salonActif = userSalons.find(s => s.id === activeSalonId);
+    const salonActif = getSalonsById(activeSalonId);
     const availableUsers = users.filter(
         u => !(salonActif?.members || []).includes(u.id)
     );
