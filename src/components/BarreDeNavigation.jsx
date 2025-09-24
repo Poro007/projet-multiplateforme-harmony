@@ -1,7 +1,3 @@
-import {Container, Nav, Navbar} from 'react-bootstrap';
-import {NavLink, useNavigate} from 'react-router-dom';
-import {useTranslation} from "react-i18next";
-
 
 /**
  * La barre de navigation, permet de naviguer entre les différentes pages comme le profil, les salons, les messages privés et l'accueil.
@@ -9,45 +5,46 @@ import {useTranslation} from "react-i18next";
  * @returns {JSX.Element}
  * @constructor
  */
-function BarreDeNavigation({session, onLogout}) {
+import React from 'react';
+import { Navbar, Nav, Container } from 'react-bootstrap';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from './contexts/ThemeContext.jsx';
 
-    const {t, i18n} = useTranslation();
-
+function BarreDeNavigation({ session, onLogout }) {
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+    const { theme, toggleTheme } = useTheme();
 
     const changeLanguage = (lng) => {
         i18n.changeLanguage(lng);
-    }
+    };
 
-    /**
-     * Gere la navigation du logout
-     */
     const handleClickLogout = () => {
         onLogout();
-        navigate("/"); // redirige vers home
+        navigate('/');
     };
 
     return (
-        <Navbar className='BardeNavigation'>
+        <Navbar className={`BardeNavigation ${theme}`}>
             <Container>
                 <Navbar.Brand>Harmony</Navbar.Brand>
                 <Nav className='me-auto'>
-                    <Nav.Link as={NavLink} to="/">{t('accueil')} </Nav.Link>
-                    <Nav.Link as={NavLink} to='salons'>{t('salons ')} </Nav.Link>
-                    <Nav.Link as={NavLink} to='messages-privés'>{t('DM')} </Nav.Link>
-                    <Nav.Link as={NavLink} to='profil'>{t('profil')} </Nav.Link>
+                    <Nav.Link as={NavLink} to='/'>{t('accueil')}</Nav.Link>
+                    <Nav.Link as={NavLink} to='salons'>{t('salons ')}</Nav.Link>
+                    <Nav.Link as={NavLink} to='messages-privés'>{t('DM')}</Nav.Link>
+                    <Nav.Link as={NavLink} to='profil'>{t('profil')}</Nav.Link>
 
                     {session?.loggedIn ? (
-                        <Nav.Link onClick={handleClickLogout}>{t('deconnexion')} </Nav.Link>
+                        <Nav.Link onClick={handleClickLogout}>{t('deconnexion')}</Nav.Link>
                     ) : (
-                        <Nav.Link as={NavLink} to='connection'>{t('connexion')} </Nav.Link>
+                        <Nav.Link as={NavLink} to='connection'>{t('connexion')}</Nav.Link>
                     )}
 
-                    <button onClick={() => changeLanguage("fr")}>fr</button>
-                    <button onClick={() => changeLanguage("en")}>en</button>
+                    <button className={`${theme}`} onClick={() => changeLanguage('fr')}>fr</button>
+                    <button className={`${theme}`} onClick={() => changeLanguage('en')}>en</button>
+                    <button className={`${theme}`} onClick={toggleTheme}>Mode</button>
                 </Nav>
-
-
             </Container>
         </Navbar>
     );
