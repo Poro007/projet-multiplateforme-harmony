@@ -63,3 +63,35 @@ export function addMemberToSalon(salon_id, user_id) {
         .then((response) => response.data);
 }
 
+/**
+ * get la liste des users de la bd
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getUsers() {
+    return axios.get(`${apiBaseUrl}/users`)
+        .then((response) => response.data);
+}
+
+/**
+ * get un user par son id
+ * @param userId
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getUserById(userId) {
+    return axios.get(`${apiBaseUrl}/users/${userId}`)
+        .then((response) => response.data);
+}
+
+/**
+ * create un user
+ * @param userId
+ * @param user
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function updateUser(userId, user) {
+    return axios.put(`${apiBaseUrl}/users/${userId}`, user)
+        .then((response) => response.data);
+}
+
+
+

@@ -6,7 +6,7 @@ import SalonHeader from "./Salons/SalonHeader.jsx";
 import SalonMembers from "./Salons/SalonMembers.jsx";
 import ChatInput from "./Shared/ChatInput.jsx";
 import SalonsMessages from "./Salons/SalonsMessages.jsx";
-import {addMemberToSalon, createSalon, getSalonsById, getSalonsByUser} from "../data/apiManager.js";
+import {addMemberToSalon, createSalon, getSalonsById, getSalonsByUser, getUserBySalon} from "../data/apiManager.js";
 
 /**
  * Composant principal de gestion des salons de discussion.
@@ -228,9 +228,8 @@ export default function Salons() {
 
     //TODO remplacer par une requete api
 
-    const availableUsers = users.filter(
-        u => !(salonActif?.members || []).includes(u.id)
-    );
+    const availableUsers = Array.isArray(getUserBySalon(activeSalonId)) ? getUserBySalon(activeSalonId) : [];
+    console.log(availableUsers);
 
     // Membres du salon actif avec leur statut online/offline
     const salonMembers = (salonActif?.members || [])
