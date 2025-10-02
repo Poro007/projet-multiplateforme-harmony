@@ -6,6 +6,7 @@ import BarreDeNavigation from './components/BarreDeNavigation';
 import Salons from './components/Salons';
 import Auth from './components/Auth';
 import Profil from './components/Profil';
+import AdminPanel from "./components/AdminPanel";
 import {useState} from "react";
 import RouteConnecte from './components/RouteConnecte';
 import React, {useEffect} from 'react';
@@ -26,9 +27,10 @@ function App() {
     /**
      * Gere le login du User et set la session
      * @param pseudo
+     * @param isAdmin
      */
-    const handleLogin = (pseudo) => {
-        const newSession = {user: pseudo, loggedIn: true};
+    const handleLogin = (pseudo, isAdmin) => {
+        const newSession = {user: pseudo, loggedIn: true, isAdmin};
         setSession(newSession);               // ← met à jour App.tsx
         localStorage.setItem('session', JSON.stringify(newSession));
     };
@@ -81,6 +83,14 @@ function App() {
                         <Route
                             path="connection"
                             element={<Auth onLogin={handleLogin}/>}
+                        />
+                        <Route
+                            path="admin"
+                            element={
+                            <RouteConnecte session={session}>
+                                {session?.isAdmin && ( <AdminPanel/>)}
+                            </RouteConnecte>
+                            }
                         />
                     </Routes>
                 </Container>

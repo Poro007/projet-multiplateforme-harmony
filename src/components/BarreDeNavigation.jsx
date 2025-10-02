@@ -42,12 +42,13 @@ function BarreDeNavigation({session, onLogout}) {
                     ) : (
                         <Nav.Link as={NavLink} to='connection'>{t('connexion')} </Nav.Link>
                     )}
+                    { session?.isAdmin && (
+                        <Nav.Link as={NavLink} to='admin'>{t('admin')}</Nav.Link>
+                    )}
 
                     <button onClick={() => changeLanguage("fr")}>fr</button>
                     <button onClick={() => changeLanguage("en")}>en</button>
                 </Nav>
-
-
             </Container>
         </Navbar>
     );

@@ -3,6 +3,15 @@ import axios from "axios";
 const apiBaseUrl = "http://localhost/api";
 
 /**
+ * get tous les users
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getUsers() {
+    return axios.get(`${apiBaseUrl}/users`)
+        .then((response) => response.data);
+}
+
+/**
  * get toutes les salons de la bd
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
@@ -63,3 +72,11 @@ export function addMemberToSalon(salon_id, user_id) {
         .then((response) => response.data);
 }
 
+/**
+ * get tous les messages
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getMessages() {
+    return axios.get(`${apiBaseUrl}/messages`)
+        .then((response) => response.data);
+}
