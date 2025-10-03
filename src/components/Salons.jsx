@@ -6,7 +6,14 @@ import SalonHeader from "./Salons/SalonHeader.jsx";
 import SalonMembers from "./Salons/SalonMembers.jsx";
 import ChatInput from "./Shared/ChatInput.jsx";
 import SalonsMessages from "./Salons/SalonsMessages.jsx";
-import {addMemberToSalon, createSalon, getSalonsById, getSalonsByUser, getUserBySalon} from "../data/apiManager.js";
+import {
+    addMemberToSalon,
+    createSalon,
+    getNonMembersBySalon,
+    getSalonsById,
+    getSalonsByUser,
+    getUserBySalon
+} from "../data/apiManager.js";
 
 /**
  * Composant principal de gestion des salons de discussion.
@@ -207,34 +214,49 @@ export default function Salons() {
         const addedMember = await addMemberToSalon(activeSalonId, selectedUserId);
         if (addedMember.error) {
             //wont EVER happen because the api isn't shitty.
-            console.log("igkms error adding member to salon:", addedMember.error);
+            console.log("igkms: error adding member to salon:", addedMember.error);
             return;
         }
 
-        //TODO enlever tout ca une fois l'api fini.
-        addToHistorique({type: "add_member", salonId: activeSalonId, userId: selectedUserId});
-        setSalons(prev =>
-            prev.map(s =>
-                s.id === activeSalonId && !s.members.includes(selectedUserId)
-                    ? {...s, members: [...(s.members || []), selectedUserId]}
-                    : s
-            )
-        );
+        // Rafraîchir les membres et les utilisateurs disponibles
+        const membersResult = await getUserBySalon(activeSalonId);
+        setSalonMembers(membersResult?.data || []);
+
+        const availableResult = await getNonMembersBySalon(activeSalonId);
+        setAvailableUsers(availableResult?.data || []);
+
         setAddingMember(false);
         setSelectedUserId("");
     };
 
+    const [salonMembers, setSalonMembers] = useState([]);
+
+    useEffect(() => {
+        async function fetchSalonMembers() {
+            if (activeSalonId) {
+                const result = await getUserBySalon(activeSalonId);
+                setSalonMembers(result?.data || []);
+            }
+        }
+        fetchSalonMembers();
+    }, [activeSalonId]);
+
+
+    // Utilisateurs disponibles pour l'ajout (ceux qui ne sont pas déjà membres du salon actif)
+
+    const [availableUsers, setAvailableUsers] = useState([]);
+
+    useEffect(() => {
+        async function fetchAvailableUsers() {
+            const result = await getNonMembersBySalon(activeSalonId);
+            setAvailableUsers(result?.data || []);
+        }
+        //just called to be called so the caller is called and is initated
+        fetchAvailableUsers();
+    }, [activeSalonId]);
+
     const salonActif = getSalonsById(activeSalonId);
 
-    //TODO remplacer par une requete api
-
-    const availableUsers = Array.isArray(getUserBySalon(activeSalonId)) ? getUserBySalon(activeSalonId) : [];
-    console.log(availableUsers);
-
-    // Membres du salon actif avec leur statut online/offline
-    const salonMembers = (salonActif?.members || [])
-        .map(mid => users.find(u => u.id === mid))
-        .filter(Boolean);
 
     return (
         <div style={{display: "flex", height: "100vh"}}>

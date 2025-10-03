@@ -38,6 +38,12 @@ export function getSalonsByUser(userId) {
  */
 export function getUserBySalon(salonId) {
     return axios.get(`${apiBaseUrl}/salons_members/${salonId}/members`)
+
+        .then((response) => response.data);
+}
+
+export function getNonMembersBySalon(salonId) {
+    return axios.get(`${apiBaseUrl}/salons_members/${salonId}/notmembers`)
         .then((response) => response.data);
 }
 
