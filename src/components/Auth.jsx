@@ -1,7 +1,10 @@
-import {useState} from 'react';
+import {useContext, useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from "react-i18next";
-import {getUsers, addUser, getHistorique} from "../data/historiqueManager"; // adapte le chemin
+import {getUsers, addUser, getHistorique} from "../data/historiqueManager";
+import axios from "axios";
+import {UserContext} from "./contexts/UserContext.js";
+import {useTheme} from "./contexts/ThemeContext.jsx";
 
 /**
  * Composant de gestion de l'authentification (connexion / création de compte).
@@ -17,28 +20,42 @@ export default function Auth({onLogin}) {
     const [error, setError] = useState('');
     const navigate = useNavigate();
     const {t} = useTranslation();
-
-    const handleSubmit = (e) => {
+    const {setUser} = useContext(UserContext);
+    const { i18n } = useTranslation();
+    const {setTheme} = useTheme();
+    const handleSubmit = async (e) => {
         e.preventDefault();
+
 
         if (!pseudo.trim() || !password.trim()) {
             setError(t("erreurConnexion"));
             return;
         }
 
-        // Récupère tous les utilisateurs via la méthode dédiée
         const users = getUsers();
-
-        // Cherche si le pseudo existe déjà (case insensitive conseillé)
         const existingUser = users.find(
             u => u.name.toLowerCase() === pseudo.trim().toLowerCase()
         );
 
         if (existingUser) {
             if (existingUser.password === password) {
-                // Mot de passe OK : connexion
                 localStorage.setItem("current_user", JSON.stringify(existingUser));
-                getHistorique(); // Init historique si besoin
+                getHistorique();
+
+                try {
+                    const tokenRes = await axios.post('http://localhost:8000/api/user/token', {
+                        name: pseudo,
+                        password: password
+                    });
+                    console.log(tokenRes);
+                    setUser(tokenRes.data);
+
+                    i18n.changeLanguage(tokenRes.data.user.language || 'fr');
+                    setTheme(tokenRes.data.user.light_mode ? 'light' : 'dark');
+
+                } catch (error) {
+                    console.error("Erreur lors de la récupération du token :", error);
+                }
                 onLogin(existingUser);
                 navigate("/");
             } else {
@@ -47,15 +64,31 @@ export default function Auth({onLogin}) {
             return;
         }
 
-        // Création d'un nouvel utilisateur
+        // Création d'un nouvel utilisateur puis récupération du token
         const id = Date.now().toString();
         const newUser = {id, name: pseudo.trim(), password};
         addUser(newUser);
         localStorage.setItem("current_user", JSON.stringify(newUser));
-        getHistorique(); // Init historique si besoin
+        getHistorique();
+
+        try {
+            await axios.post('http://localhost/api/user/', {
+                name: pseudo,
+                password: password
+            });
+            const tokenRes = await axios.post('http://localhost/api/user/token', {
+                name: pseudo,
+                password: password
+            });
+            console.log(tokenRes);
+        } catch (error) {
+            console.error("Erreur lors de l'envoi ou récupération du token :", error);
+        }
+
         onLogin(newUser);
         navigate("/");
     }
+
 
     return (
         <div>
