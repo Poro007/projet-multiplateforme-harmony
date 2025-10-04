@@ -51,12 +51,18 @@ export function getSalonsByUser(userId, token) {
  * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
+
+
+export function getNonMembersBySalon(salonId) {
+    return axios.get(`${apiBaseUrl}/salons_members/${salonId}/notmembers`)
+  
 export function getUserBySalon(salonId, token) {
     return axios.get(`${apiBaseUrl}/salons_members/${salonId}/members`, {
         headers: {
             Authorization: `Bearer ${token}`
         }
     })
+
         .then((response) => response.data);
 }
 
@@ -91,4 +97,36 @@ export function addMemberToSalon(salon_id, user_id, token) {
         })
         .then((response) => response.data);
 }
+
+/**
+ * get la liste des users de la bd
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getUsers() {
+    return axios.get(`${apiBaseUrl}/users`)
+        .then((response) => response.data);
+}
+
+/**
+ * get un user par son id
+ * @param userId
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getUserById(userId) {
+    return axios.get(`${apiBaseUrl}/users/${userId}`)
+        .then((response) => response.data);
+}
+
+/**
+ * create un user
+ * @param userId
+ * @param user
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function updateUser(userId, user) {
+    return axios.put(`${apiBaseUrl}/users/${userId}`, user)
+        .then((response) => response.data);
+}
+
+
 
