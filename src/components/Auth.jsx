@@ -26,7 +26,6 @@ export default function Auth({onLogin}) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-
         if (!pseudo.trim() || !password.trim()) {
             setError(t("erreurConnexion"));
             return;
@@ -47,16 +46,19 @@ export default function Auth({onLogin}) {
                         name: pseudo,
                         password: password
                     });
-                    console.log(tokenRes);
+
                     setUser(tokenRes.data);
 
-                    i18n.changeLanguage(tokenRes.data.user.language || 'fr');
-                    setTheme(tokenRes.data.user.light_mode ? 'light' : 'dark');
+                    const userData = tokenRes.data.user;
+                    i18n.changeLanguage(userData.language || 'fr');
+                    setTheme(userData.light_mode ? 'light' : 'dark');
+
+                    onLogin(userData.name, userData.is_admin);
 
                 } catch (error) {
                     console.error("Erreur lors de la récupération du token :", error);
                 }
-                onLogin(existingUser);
+
                 navigate("/");
             } else {
                 setError(t("erreurConnexion"));
@@ -72,22 +74,23 @@ export default function Auth({onLogin}) {
         getHistorique();
 
         try {
-            await axios.post('http://localhost/api/user/', {
+            await axios.post('http://localhost:8000/api/user/', {
                 name: pseudo,
                 password: password
             });
-            const tokenRes = await axios.post('http://localhost/api/user/token', {
+            const tokenRes = await axios.post('http://localhost:8000/api/user/token', {
                 name: pseudo,
                 password: password
             });
-            console.log(tokenRes);
+
+            const userData = tokenRes.data.user;
+            onLogin(userData.name, userData.is_admin);
+
         } catch (error) {
             console.error("Erreur lors de l'envoi ou récupération du token :", error);
         }
-
-        onLogin(newUser);
         navigate("/");
-    }
+    };
 
 
     return (

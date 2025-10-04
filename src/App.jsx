@@ -13,6 +13,7 @@ import DM from './components/DM'
 import {useTranslation} from "react-i18next";
 import {ThemeProvider} from "./components/contexts/ThemeContext.jsx";
 import {UserContext} from "./components/contexts/UserContext";
+import AdminPanel from "./components/AdminPanel.jsx";
 
 
 function App() {
@@ -31,9 +32,10 @@ function App() {
     /**
      * Gere le login du User et set la session
      * @param pseudo
+     * @param isAdmin
      */
-    const handleLogin = (pseudo) => {
-        const newSession = {user: pseudo, loggedIn: true};
+    const handleLogin = (pseudo, isAdmin) => {
+        const newSession = {user: pseudo, loggedIn: true, isAdmin};
         setSession(newSession);               // ← met à jour App.tsx
         localStorage.setItem('session', JSON.stringify(newSession));
     };
@@ -90,6 +92,14 @@ function App() {
                                 <Route
                                     path="connection"
                                     element={<Auth onLogin={handleLogin}/>}
+                                />
+                                <Route
+                                    path="admin"
+                                    element={
+                                        <RouteConnecte session={session}>
+                                            {session?.isAdmin && ( <AdminPanel/>)}
+                                        </RouteConnecte>
+                                    }
                                 />
                             </Routes>
                         </Container>

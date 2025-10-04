@@ -1,47 +1,72 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import {getMessages, getSalons, getUsers} from "../data/apiManager.js";
+import { getMessages, getSalons, getUsers } from "../data/apiManager.js";
+import { UserContext } from "./contexts/UserContext.js";
 
 export default function AdminPanel() {
+    const { t } = useTranslation();
+    const { user } = useContext(UserContext);
+    const token = user?.token;
+
     const [users, setUsers] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [messages, setMessages] = useState([]);
     const [activeSection, setActiveSection] = useState(null);
-    const { t } = useTranslation();
 
     const loadUsers = async () => {
-        const data = await getUsers();
-        setUsers(data);
-        setActiveSection("users");
+        try {
+            const response = await getUsers(token);
+            setUsers(response.data);
+            setActiveSection("users");
+        } catch (error) {
+            console.error("Erreur lors du chargement des utilisateurs :", error);
+        }
     };
 
     const loadRooms = async () => {
-        const data = await getSalons();
-        setRooms(data);
-        setActiveSection("rooms");
+        try {
+            const response = await getSalons(token);
+            setRooms(response.data);
+            setActiveSection("rooms");
+        } catch (error) {
+            console.error("Erreur lors du chargement des salons :", error);
+        }
     };
 
     const loadMessages = async () => {
-        const data = await getMessages();
-        setMessages(data);
-        setActiveSection("messages");
+        try {
+            const response = await getMessages(token);
+            setMessages(response.data);
+            setActiveSection("messages");
+        } catch (error) {
+            console.error("Erreur lors du chargement des messages :", error);
+        }
     };
 
     const deleteUser = async (id) => {
         if (!window.confirm("Supprimer cet utilisateur ?")) return;
-        await fetch(`http://localhost:8000/api/user/${id}`, { method: "DELETE" });
+        await fetch(`http://localhost:8000/api/user/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+        });
         setUsers(users.filter(u => u.id !== id));
     };
 
     const deleteRoom = async (id) => {
         if (!window.confirm("Supprimer ce salon ?")) return;
-        await fetch(`http://localhost:8000/api/salons/${id}`, { method: "DELETE" });
+        await fetch(`http://localhost:8000/api/salons/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+        });
         setRooms(rooms.filter(r => r.id !== id));
     };
 
     const deleteMessage = async (id) => {
         if (!window.confirm("Supprimer ce message ?")) return;
-        await fetch(`http://localhost:8000/api/messages/${id}`, { method: "DELETE" });
+        await fetch(`http://localhost:8000/api/messages/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+        });
         setMessages(messages.filter(m => m.id !== id));
     };
 
@@ -74,13 +99,16 @@ export default function AdminPanel() {
                 <section>
                     <h2 className="text-2xl font-semibold mb-4">{t("users")}</h2>
                     <div className="bg-white shadow rounded-lg overflow-hidden">
-                        <ul>
+                        <ul className="divide-y divide-gray-200">
                             {users.map(user => (
                                 <li
                                     key={user.id}
-                                    className="flex justify-between items-center p-4 border-b last:border-b-0"
+                                    className="flex items-center justify-between py-2 px-3 hover:bg-gray-50"
                                 >
-                                    <span>{user.name}</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="w-2 h-2 bg-gray-700 rounded-full"></span>
+                                        <span>{user.name}</span>
+                                    </div>
                                     <button
                                         onClick={() => deleteUser(user.id)}
                                         className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
@@ -98,15 +126,18 @@ export default function AdminPanel() {
                 <section>
                     <h2 className="text-2xl font-semibold mb-4">{t("salons")}</h2>
                     <div className="bg-white shadow rounded-lg overflow-hidden">
-                        <ul>
+                        <ul className="divide-y divide-gray-200">
                             {rooms.map(room => (
                                 <li
                                     key={room.id}
-                                    className="flex justify-between items-center p-4 border-b last:border-b-0"
+                                    className="flex items-center justify-between py-2 px-3 hover:bg-gray-50"
                                 >
-                                    <span>{room.name}</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="w-2 h-2 bg-gray-700 rounded-full"></span>
+                                        <span>{room.name}</span>
+                                    </div>
                                     <button
-                                        onClick={() => deleteRoom(room.id)}
+                                        onClick={() => deleteUser(room.id)}
                                         className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
                                     >
                                         {t("delete")}
@@ -122,17 +153,18 @@ export default function AdminPanel() {
                 <section>
                     <h2 className="text-2xl font-semibold mb-4">{t("message")}</h2>
                     <div className="bg-white shadow rounded-lg overflow-hidden">
-                        <ul>
-                            {messages.map(msg => (
+                        <ul className="divide-y divide-gray-200">
+                            {messages.map(message => (
                                 <li
-                                    key={msg.id}
-                                    className="flex justify-between items-center p-4 border-b last:border-b-0"
+                                    key={message.id}
+                                    className="flex items-center justify-between py-2 px-3 hover:bg-gray-50"
                                 >
-                                    <div>
-                                        <span className="font-semibold">{msg.user}:</span> {msg.content}
+                                    <div className="flex items-center gap-2">
+                                        <span className="w-2 h-2 bg-gray-700 rounded-full"></span>
+                                        <span>{message.name}</span>
                                     </div>
                                     <button
-                                        onClick={() => deleteMessage(msg.id)}
+                                        onClick={() => deleteUser(message.id)}
                                         className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
                                     >
                                         {t("delete")}
