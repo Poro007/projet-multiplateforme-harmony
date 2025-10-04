@@ -43,6 +43,7 @@ function App() {
      */
     const handleLogout = () => {
         setSession(null);
+        setUser(null);
         localStorage.removeItem('session');
     };
     const {t} = useTranslation();

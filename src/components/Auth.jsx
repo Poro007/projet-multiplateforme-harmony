@@ -4,6 +4,7 @@ import {useTranslation} from "react-i18next";
 import {getUsers, addUser, getHistorique} from "../data/historiqueManager";
 import axios from "axios";
 import {UserContext} from "./contexts/UserContext.js";
+import {useTheme} from "./contexts/ThemeContext.jsx";
 
 /**
  * Composant de gestion de l'authentification (connexion / création de compte).
@@ -21,6 +22,7 @@ export default function Auth({onLogin}) {
     const {t} = useTranslation();
     const {setUser} = useContext(UserContext);
     const { i18n } = useTranslation();
+    const {setTheme} = useTheme();
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -49,6 +51,7 @@ export default function Auth({onLogin}) {
                     setUser(tokenRes.data);
 
                     i18n.changeLanguage(tokenRes.data.user.language || 'fr');
+                    setTheme(tokenRes.data.user.light_mode ? 'light' : 'dark');
 
                 } catch (error) {
                     console.error("Erreur lors de la récupération du token :", error);

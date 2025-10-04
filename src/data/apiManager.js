@@ -143,11 +143,11 @@ export function updateUser(userId, user) {
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
 export function setDarkModePreference(userId, darkMode, token) {
-    return axios.put(`${apiBaseUrl}/user/${userId}`, {light_mode : darkMode}, {
+    return axios.patch(`${apiBaseUrl}/user/${userId}`, {light_mode : darkMode}, {
 
         headers: {Authorization: `Bearer ${token}`}
     })
-        .then((response) => response.data);
+        .then((response) => console.log(response.data));
 }
 
 /**

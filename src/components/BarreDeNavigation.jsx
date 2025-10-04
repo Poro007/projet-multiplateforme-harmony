@@ -10,7 +10,7 @@ import { Navbar, Nav, Container } from 'react-bootstrap';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from './contexts/ThemeContext.jsx';
-import {setLanguagePreference} from "../data/apiManager.js";
+import {setDarkModePreference, setLanguagePreference} from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
 
@@ -26,6 +26,13 @@ function BarreDeNavigation({ session, onLogout }) {
             setLanguagePreference(user.user.id, lng, user.token);
         }
     };
+
+    const handleThemeToggle = () => {
+        toggleTheme();
+        if (user) {
+            setDarkModePreference(user.user.id, theme === 'light', user.token);
+        }
+    }
 
     const handleClickLogout = () => {
         onLogout();
@@ -50,7 +57,7 @@ function BarreDeNavigation({ session, onLogout }) {
 
                     <button className={`${theme}`} onClick={() => changeLanguage('fr')}>fr</button>
                     <button className={`${theme}`} onClick={() => changeLanguage('en')}>en</button>
-                    <button className={`${theme}`} onClick={toggleTheme}>Mode</button>
+                    <button className={`${theme}`} onClick={handleThemeToggle}>Mode</button>
                 </Nav>
             </Container>
         </Navbar>
