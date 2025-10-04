@@ -10,14 +10,21 @@ import { Navbar, Nav, Container } from 'react-bootstrap';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from './contexts/ThemeContext.jsx';
+import {setLanguagePreference} from "../data/apiManager.js";
+import {useContext} from "react";
+import {UserContext} from "./contexts/UserContext.js";
 
 function BarreDeNavigation({ session, onLogout }) {
+    const { user } = useContext(UserContext);
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { theme, toggleTheme } = useTheme();
 
     const changeLanguage = (lng) => {
         i18n.changeLanguage(lng);
+        if (user) {
+            setLanguagePreference(user.user.id, lng, user.token);
+        }
     };
 
     const handleClickLogout = () => {

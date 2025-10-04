@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {useTranslation} from "react-i18next";
 import {getUsers, addUser, getHistorique} from "../data/historiqueManager";
 import axios from "axios";
-import {UserContext} from "./contexts/UserContext.js"; // adapte le chemin
+import {UserContext} from "./contexts/UserContext.js";
 
 /**
  * Composant de gestion de l'authentification (connexion / création de compte).
@@ -20,6 +20,7 @@ export default function Auth({onLogin}) {
     const navigate = useNavigate();
     const {t} = useTranslation();
     const {setUser} = useContext(UserContext);
+    const { i18n } = useTranslation();
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -46,6 +47,9 @@ export default function Auth({onLogin}) {
                     });
                     console.log(tokenRes);
                     setUser(tokenRes.data);
+
+                    i18n.changeLanguage(tokenRes.data.user.language || 'fr');
+
                 } catch (error) {
                     console.error("Erreur lors de la récupération du token :", error);
                 }

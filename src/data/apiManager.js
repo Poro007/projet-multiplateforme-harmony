@@ -22,8 +22,8 @@ export function getSalons(token) {
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
 export function getSalonsById(salonId, token) {
-    return axios.get(`${apiBaseUrl}/salons/${salonId}` , {
-        headers : {
+    return axios.get(`${apiBaseUrl}/salons/${salonId}`, {
+        headers: {
             Authorization: `Bearer ${token}`
         }
     })
@@ -37,7 +37,7 @@ export function getSalonsById(salonId, token) {
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
 export function getSalonsByUser(userId, token) {
-    return axios.get(`${apiBaseUrl}/salons_members/${userId}/salons` , {
+    return axios.get(`${apiBaseUrl}/salons_members/${userId}/salons`, {
         headers: {
             Authorization: `Bearer ${token}`
         }
@@ -53,9 +53,16 @@ export function getSalonsByUser(userId, token) {
  */
 
 
-export function getNonMembersBySalon(salonId) {
-    return axios.get(`${apiBaseUrl}/salons_members/${salonId}/notmembers`)
-  
+export function getNonMembersBySalon(salonId, token) {
+    return axios.get(`${apiBaseUrl}/salons_members/${salonId}/notmembers`,
+        {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        })
+        .then((response) => response.data);
+}
+
 export function getUserBySalon(salonId, token) {
     return axios.get(`${apiBaseUrl}/salons_members/${salonId}/members`, {
         headers: {
@@ -73,7 +80,7 @@ export function getUserBySalon(salonId, token) {
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
 export function createSalon(salon, token) {
-    return axios.post(`${apiBaseUrl}/salons`, salon , {
+    return axios.post(`${apiBaseUrl}/salons`, salon, {
         headers: {
             Authorization: `Bearer ${token}`
         }
@@ -90,10 +97,10 @@ export function createSalon(salon, token) {
  */
 export function addMemberToSalon(salon_id, user_id, token) {
     return axios.post(`${apiBaseUrl}/salons_members/salons/members`
-    , {user_id, salon_id}, {
-        headers: {
-            Authorization: `Bearer ${token}`
-        }
+        , {user_id, salon_id}, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
         })
         .then((response) => response.data);
 }
@@ -126,6 +133,35 @@ export function getUserById(userId) {
 export function updateUser(userId, user) {
     return axios.put(`${apiBaseUrl}/users/${userId}`, user)
         .then((response) => response.data);
+}
+
+/**
+ * set la préférence dark mode d'un user
+ * @param userId
+ * @param darkMode
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function setDarkModePreference(userId, darkMode, token) {
+    return axios.put(`${apiBaseUrl}/user/${userId}`, {light_mode : darkMode}, {
+
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * set la préférence de langue d'un user
+ * @param userId
+ * @param thislanguage
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function setLanguagePreference(userId, thislanguage, token) {
+    return axios.patch(`${apiBaseUrl}/user/${userId}`, {language : thislanguage}, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => console.log(response.data));
 }
 
 

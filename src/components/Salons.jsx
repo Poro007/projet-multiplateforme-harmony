@@ -221,10 +221,10 @@ export default function Salons() {
         }
 
         // Rafraîchir les membres et les utilisateurs disponibles
-        const membersResult = await getUserBySalon(activeSalonId);
+        const membersResult = await getUserBySalon(activeSalonId, user.token);
         setSalonMembers(membersResult?.data || []);
 
-        const availableResult = await getNonMembersBySalon(activeSalonId);
+        const availableResult = await getNonMembersBySalon(activeSalonId, user.token);
         setAvailableUsers(availableResult?.data || []);
 
         setAddingMember(false);
@@ -237,7 +237,7 @@ export default function Salons() {
     useEffect(() => {
         async function fetchSalonMembers() {
             if (activeSalonId) {
-                const result = await getUserBySalon(activeSalonId);
+                const result = await getUserBySalon(activeSalonId, user.token);
                 setSalonMembers(result?.data || []);
             }
         }
@@ -251,14 +251,14 @@ export default function Salons() {
 
     useEffect(() => {
         async function fetchAvailableUsers() {
-            const result = await getNonMembersBySalon(activeSalonId);
+            const result = await getNonMembersBySalon(activeSalonId, user.token);
             setAvailableUsers(result?.data || []);
         }
         //just called to be called so the caller is called and is initated
         fetchAvailableUsers();
-    }, [activeSalonId]);
+    }, [activeSalonId, user.token]);
 
-    const salonActif = getSalonsById(activeSalonId);
+    const salonActif = getSalonsById(activeSalonId, user.token);
 
 
     return (
