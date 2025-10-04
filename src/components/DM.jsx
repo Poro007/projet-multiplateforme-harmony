@@ -1,13 +1,9 @@
-import {useState, useEffect, useRef} from "react";
+import {useState, useEffect, useRef, useMemo} from "react";
 import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
 import {useTranslation} from "react-i18next";
+import { useChannel } from "../data/useDmChannel";
+import axios from "axios";
 
-/**
- * Composant de messagerie instantanée (DM) entre utilisateurs.
- * Simule la présence en ligne des utilisateurs et gère les conversations privées.
- * @returns {JSX.Element}
- * @constructor
- */
 export default function Messenger() {
     const {t} = useTranslation();
     const currentUser = getUserInfo();
@@ -20,7 +16,8 @@ export default function Messenger() {
     const [typingUser, setTypingUser] = useState(null);
     const messagesEndRef = useRef(null);
 
-    // Simule la présence online/offline
+    const seenIdsRef = useRef(new Set());
+
     useEffect(() => {
         const interval = setInterval(() => {
             setUsers(prev =>
@@ -32,14 +29,10 @@ export default function Messenger() {
         return () => clearInterval(interval);
     }, [currentUserId]);
 
-    // Charge et regroupe les DMs de l'historique partagé
     useEffect(() => {
         const historique = getHistorique();
-
-        // Prend seulement les messages DM (ayant userId1 ET userId2)
         const dmEntries = historique.filter(e => e.userId1 && e.userId2 && e.userId);
 
-        // Regroupe les messages par paire d'utilisateurs (clé triée)
         const convMap = {};
         dmEntries.forEach(entry => {
             const key = [entry.userId1, entry.userId2].sort().join("-");
@@ -49,6 +42,7 @@ export default function Messenger() {
                     userId1: entry.userId1,
                     userId2: entry.userId2,
                     messages: [],
+                    dm_id: entry.dm_id ?? null,
                 };
             }
             if (!convMap[key].messages.find(m => m.id === entry.id)) {
@@ -57,23 +51,21 @@ export default function Messenger() {
                     userId: entry.userId,
                     content: entry.content,
                     date: entry.date,
+                    dm_id: entry.dm_id ?? null,
                 });
+                if (!convMap[key].dm_id && entry.dm_id != null) {
+                    convMap[key].dm_id = entry.dm_id;
+                }
             }
         });
 
-        // Filtre pour ne garder que les conversations où l'utilisateur courant est impliqué
         const allDMs = Object.values(convMap).filter(
             dm => dm.userId1 === currentUserId || dm.userId2 === currentUserId
         );
-        // Trie les messages par id (chronologique)
         allDMs.forEach(dm => dm.messages.sort((a, b) => a.id - b.id));
         setDmConversations(allDMs);
 
-        // Sélectionne automatiquement la 1ère conversation si aucune sélectionnée ou si la sélection n'existe plus
-        if (
-            !selectedUserId ||
-            !allDMs.some(dm => [dm.userId1, dm.userId2].includes(selectedUserId))
-        ) {
+        if (!selectedUserId || !allDMs.some(dm => [dm.userId1, dm.userId2].includes(selectedUserId))) {
             if (allDMs.length > 0) {
                 const firstOther = allDMs[0].userId1 === currentUserId ? allDMs[0].userId2 : allDMs[0].userId1;
                 setSelectedUserId(firstOther);
@@ -84,14 +76,12 @@ export default function Messenger() {
         // eslint-disable-next-line
     }, [currentUserId]);
 
-    // Scroll auto vers le bas
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [dmConversations, selectedUserId]);
 
     const getUserById = (id) => users.find(u => u.id === id);
 
-    // Trouve la conversation entre currentUserId et l'autre utilisateur
     const getDM = (userId1, userId2) => {
         return dmConversations.find(
             dm =>
@@ -100,7 +90,84 @@ export default function Messenger() {
         );
     };
 
-    const sendMessage = (msgText) => {
+    const currentDM = useMemo(() => {
+        return getDM(currentUserId, selectedUserId);
+    }, [dmConversations, currentUserId, selectedUserId]);
+
+    const activeDmId =
+        currentDM?.dm_id ??
+        currentDM?.messages?.find(m => m.dm_id != null)?.dm_id ??
+        null;
+
+    // Fallback si pas de dm_id: dm.pair.{minId}.{maxId}
+    const pairKeySorted = useMemo(() => {
+        if (!currentUserId || !selectedUserId) return null;
+        const a = Number(currentUserId), b = Number(selectedUserId);
+        const [lo, hi] = a <= b ? [a, b] : [b, a];
+        return `${lo}.${hi}`;
+    }, [currentUserId, selectedUserId]);
+
+    const activeChannelName = useMemo(() => {
+        const name = activeDmId ? `dm.${activeDmId}` : (pairKeySorted ? `dm.pair.${pairKeySorted}` : null);
+        console.info("[WS] activeChannelName =", name, "(dm_id:", activeDmId, "pair:", pairKeySorted, ")");
+        return name;
+    }, [activeDmId, pairKeySorted]);
+
+    // 🔗 ABONNEMENT WEBSOCKET
+    useChannel(activeChannelName, ({ message }) => {
+        if (!message) {
+            console.warn("[WS] event payload sans 'message'");
+            return;
+        }
+        const serverId = message.id ?? null;
+        if (serverId && seenIdsRef.current.has(serverId)) {
+            console.info("[WS] message déjà vu (skip):", serverId);
+            return;
+        }
+        if (serverId) seenIdsRef.current.add(serverId);
+
+        const newMsg = {
+            id: serverId ?? Date.now(),
+            userId: message.user_id ?? message.userId,
+            content: message.contenu ?? message.content ?? "",
+            date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+            userId1: currentUserId,
+            userId2: selectedUserId,
+            dm_id: message.dm_id ?? activeDmId ?? null,
+        };
+
+        setDmConversations(prev => {
+            const idx = prev.findIndex(
+                dm =>
+                    (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
+                    (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
+            );
+            if (idx !== -1) {
+                const copy = [...prev];
+                copy[idx] = {
+                    ...copy[idx],
+                    dm_id: copy[idx].dm_id ?? newMsg.dm_id,
+                    messages: [...copy[idx].messages, newMsg],
+                };
+                console.info("[WS] message ajouté @index", idx, "->", newMsg);
+                return copy;
+            }
+            console.info("[WS] conv inexistante → création & ajout ->", newMsg);
+            return [
+                ...prev,
+                {
+                    id: [currentUserId, selectedUserId].sort().join("-"),
+                    userId1: currentUserId,
+                    userId2: selectedUserId,
+                    dm_id: newMsg.dm_id ?? null,
+                    messages: [newMsg],
+                },
+            ];
+        });
+    });
+
+    // envoi message
+    const sendMessage = async (msgText) => {
         if (!msgText.trim() || !selectedUserId) return;
 
         const newMessage = {
@@ -110,7 +177,10 @@ export default function Messenger() {
             date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
             userId1: currentUserId,
             userId2: selectedUserId,
+            dm_id: activeDmId ?? null,
         };
+
+        console.info("[UI] sendMessage →", { to: selectedUserId, dmId: activeDmId, channel: activeChannelName, content: msgText });
 
         addToHistorique(newMessage);
 
@@ -123,55 +193,19 @@ export default function Messenger() {
             );
             if (dmIndex !== -1) {
                 const newDM = {...prev[dmIndex], messages: [...prev[dmIndex].messages, newMessage]};
+                if (!newDM.dm_id && activeDmId != null) newDM.dm_id = activeDmId;
+                   console.info("[UI] message local ajouté @index", dmIndex);
                 return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
             } else {
-                return [...prev, {id: key, userId1: currentUserId, userId2: selectedUserId, messages: [newMessage]}];
+                console.info("[UI] création conv + ajout message local");
+                return [...prev, {id: key, userId1: currentUserId, userId2: selectedUserId, messages: [newMessage], dm_id: activeDmId ?? null}];
             }
         });
 
         setText("");
         setTypingUser(selectedUserId);
-
-        setTimeout(() => {
-            const autoReply = {
-                id: Date.now() + 1,
-                userId: selectedUserId,
-                content: "Réponse automatique !",
-                date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-                userId1: selectedUserId,
-                userId2: currentUserId,
-            };
-
-            addToHistorique(autoReply);
-
-            setDmConversations(prev => {
-                const key = [currentUserId, selectedUserId].sort().join("-");
-                const dmIndex = prev.findIndex(
-                    dm =>
-                        (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
-                        (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
-                );
-                if (dmIndex !== -1) {
-                    const newDM = {...prev[dmIndex], messages: [...prev[dmIndex].messages, autoReply]};
-                    return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
-                } else {
-                    return [...prev, {id: key, userId1: selectedUserId, userId2: currentUserId, messages: [autoReply]}];
-                }
-            });
-
-            setTypingUser(null);
-
-            if (document.hidden && Notification.permission === "granted") {
-                const nomUser = users.find((u) => u.id === selectedUserId)?.name || "Utilisateur";
-                new Notification(nomUser + " (DM)", {
-                    body: autoReply.content,
-                    icon: "/public/harmony.png",
-                });
-            }
-        }, 1500);
     };
 
-    // Liste des DMs pour l'utilisateur courant
     const userDMs = dmConversations
         .map(dm => {
             const otherUserId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
@@ -179,9 +213,10 @@ export default function Messenger() {
             const lastMessage = dm.messages.at(-1);
             return {...dm, otherUser, lastMessage};
         })
-        .filter(dm => dm.otherUser); // filtre si l'user a été supprimé
+        .filter(dm => dm.otherUser);
 
-    const currentDM = getDM(currentUserId, selectedUserId) || {messages: []};
+    const currentDMView = currentDM || {messages: []};
+
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -225,7 +260,7 @@ export default function Messenger() {
                 </header>
 
                 <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
-                    {currentDM.messages.map(m => (
+                    {currentDMView.messages.map(m => (
                         <div
                             key={m.id}
                             style={{
