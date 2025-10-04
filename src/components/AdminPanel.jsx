@@ -137,7 +137,7 @@ export default function AdminPanel() {
                                         <span>{room.name}</span>
                                     </div>
                                     <button
-                                        onClick={() => deleteUser(room.id)}
+                                        onClick={() => deleteRoom(room.id)}
                                         className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
                                     >
                                         {t("delete")}
@@ -164,7 +164,7 @@ export default function AdminPanel() {
                                         <span>{message.name}</span>
                                     </div>
                                     <button
-                                        onClick={() => deleteUser(message.id)}
+                                        onClick={() => deleteMessage(message.id)}
                                         className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
                                     >
                                         {t("delete")}
