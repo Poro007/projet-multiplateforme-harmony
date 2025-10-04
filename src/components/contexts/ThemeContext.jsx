@@ -13,8 +13,9 @@ export const ThemeProvider = ({ children }) => {
         document.body.className = theme;
     }, [theme]);
 
+    // Add setTheme to the context value
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme }}>
+        <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
             {children}
         </ThemeContext.Provider>
     );

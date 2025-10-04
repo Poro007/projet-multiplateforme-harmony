@@ -1,8 +1,10 @@
-import {useEffect, useState} from 'react';
+import {useContext, useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from "react-i18next";
 import {getUsers, addUser, getHistorique} from "../data/historiqueManager";
-import axios from "axios"; // adapte le chemin
+import axios from "axios";
+import {UserContext} from "./contexts/UserContext.js";
+import {useTheme} from "./contexts/ThemeContext.jsx";
 
 /**
  * Composant de gestion de l'authentification (connexion / création de compte).
@@ -18,9 +20,12 @@ export default function Auth({onLogin}) {
     const [error, setError] = useState('');
     const navigate = useNavigate();
     const {t} = useTranslation();
-
+    const {setUser} = useContext(UserContext);
+    const { i18n } = useTranslation();
+    const {setTheme} = useTheme();
     const handleSubmit = async (e) => {
         e.preventDefault();
+
 
         if (!pseudo.trim() || !password.trim()) {
             setError(t("erreurConnexion"));
@@ -38,11 +43,16 @@ export default function Auth({onLogin}) {
                 getHistorique();
 
                 try {
-                    const tokenRes = await axios.post('http://localhost/api/user/token', {
+                    const tokenRes = await axios.post('http://localhost:8000/api/user/token', {
                         name: pseudo,
                         password: password
                     });
                     console.log(tokenRes);
+                    setUser(tokenRes.data);
+
+                    i18n.changeLanguage(tokenRes.data.user.language || 'fr');
+                    setTheme(tokenRes.data.user.light_mode ? 'light' : 'dark');
+
                 } catch (error) {
                     console.error("Erreur lors de la récupération du token :", error);
                 }
