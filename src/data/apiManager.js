@@ -109,8 +109,12 @@ export function addMemberToSalon(salon_id, user_id, token) {
  * get la liste des users de la bd
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export function getUsers() {
-    return axios.get(`${apiBaseUrl}/users`)
+export function getUsers(token) {
+    return axios.get(`${apiBaseUrl}/user`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
         .then((response) => response.data);
 }
 
@@ -120,7 +124,7 @@ export function getUsers() {
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
 export function getUserById(userId) {
-    return axios.get(`${apiBaseUrl}/users/${userId}`)
+    return axios.get(`${apiBaseUrl}/user/${userId}`)
         .then((response) => response.data);
 }
 
@@ -164,5 +168,15 @@ export function setLanguagePreference(userId, thislanguage, token) {
         .then((response) => console.log(response.data));
 }
 
-
-
+/**
+ * get tous les messages
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getMessages(token) {
+    return axios.get(`${apiBaseUrl}/messages`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
+        .then((response) => response.data);
+}

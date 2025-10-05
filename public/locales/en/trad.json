@@ -23,5 +23,10 @@
   "passWord": "Password ",
   "erreurConnexion": "Error: Incorrect username or password ",
   "membres": "Members ",
-  "aucunUtilisateur": "No user found "
+  "aucunUtilisateur": "No user found ",
+  "admin": "Admin Panel",
+  "menuAdmin": "Admin Menu",
+  "users": "Users",
+  "delete": "Delete",
+  "message": "Messages"
 }
