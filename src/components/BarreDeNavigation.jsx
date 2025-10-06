@@ -28,10 +28,10 @@ function BarreDeNavigation({ session, onLogout }) {
     };
 
     const handleThemeToggle = () => {
-        toggleTheme();
         if (user) {
-            setDarkModePreference(user.user.id, theme === 'light', user.token);
+            setDarkModePreference(user.user.id, theme === 'dark', user.token);
         }
+        toggleTheme();
     }
 
     const handleClickLogout = () => {
