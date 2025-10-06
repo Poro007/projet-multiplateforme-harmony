@@ -54,7 +54,7 @@ function BarreDeNavigation({ session, onLogout }) {
                     ) : (
                         <Nav.Link as={NavLink} to='connection'>{t('connexion')}</Nav.Link>
                     )}
-                    { session?.isAdmin && (
+                    { user?.user.is_admin && (
                         <Nav.Link as={NavLink} to='admin'>{t('admin')}</Nav.Link>
                     )}
 

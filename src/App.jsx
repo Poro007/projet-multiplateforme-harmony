@@ -97,7 +97,7 @@ function App() {
                                     path="admin"
                                     element={
                                         <RouteConnecte session={session}>
-                                            {session?.isAdmin && ( <AdminPanel/>)}
+                                            {user?.user.is_admin && ( <AdminPanel/>)}
                                         </RouteConnecte>
                                     }
                                 />

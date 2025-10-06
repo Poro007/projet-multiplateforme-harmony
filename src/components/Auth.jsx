@@ -21,7 +21,7 @@ export default function Auth({onLogin}) {
     const navigate = useNavigate();
     const {t} = useTranslation();
     const {setUser} = useContext(UserContext);
-    const { i18n } = useTranslation();
+    const {i18n} = useTranslation();
     const {setTheme} = useTheme();
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -53,12 +53,11 @@ export default function Auth({onLogin}) {
                     i18n.changeLanguage(userData.language || 'fr');
                     setTheme(userData.light_mode ? 'light' : 'dark');
 
-                    onLogin(userData.name, userData.is_admin);
 
                 } catch (error) {
                     console.error("Erreur lors de la récupération du token :", error);
                 }
-
+                onLogin(existingUser);
                 navigate("/");
             } else {
                 setError(t("erreurConnexion"));
@@ -82,13 +81,11 @@ export default function Auth({onLogin}) {
                 name: pseudo,
                 password: password
             });
-
-            const userData = tokenRes.data.user;
-            onLogin(userData.name, userData.is_admin);
-
+            console.log(tokenRes);
         } catch (error) {
             console.error("Erreur lors de l'envoi ou récupération du token :", error);
         }
+        onLogin(newUser);
         navigate("/");
     };
 
