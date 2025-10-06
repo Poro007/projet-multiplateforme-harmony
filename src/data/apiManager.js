@@ -180,3 +180,23 @@ export function getMessages(token) {
     })
         .then((response) => response.data);
 }
+/**
+ * Crée un message privé côté API (DB) et déclenche le broadcast WS.
+ * - dm_id: number|null (si null, le serveur crée/trouve le DM via to_user_id)
+ * - user_id: expéditeur
+ * - to_user_id: destinataire
+ * - contenu: texte
+ */
+export async function createMessage(message) {
+    const api = axios.create({
+      baseURL: "http://localhost:8000/api", // << base /api
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+      },
+      withCredentials: false, // pas de cookies, on reste simple
+    });
+  const res = await api.post("/messages", message);
+  return res.data;
+}
+
