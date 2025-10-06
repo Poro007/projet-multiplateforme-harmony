@@ -1,4 +1,3 @@
-// src/ws/useChannel.js
 import { useEffect, useRef } from "react";
 import { getEcho } from "../lib/echo";
 
