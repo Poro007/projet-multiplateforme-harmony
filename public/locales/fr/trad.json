@@ -23,5 +23,10 @@
   "passWord": "Mot de passe",
   "erreurConnexion": "Erreur : Pseudo ou mot de passe incorrect",
   "membres": "Membres",
-  "aucunUtilisateur": "Aucun utilisateur trouvé"
+  "aucunUtilisateur": "Aucun utilisateur trouvé",
+  "admin": "Panneau Admin",
+  "menuAdmin": "Menu Admin",
+  "users": "Utilisateurs",
+  "delete": "Supprimer",
+  "message": "Messages"
 }

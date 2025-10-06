@@ -12,6 +12,8 @@ import React, {useEffect} from 'react';
 import DM from './components/DM'
 import {useTranslation} from "react-i18next";
 import {ThemeProvider} from "./components/contexts/ThemeContext.jsx";
+import {UserContext} from "./components/contexts/UserContext";
+import AdminPanel from "./components/AdminPanel.jsx";
 
 
 function App() {
@@ -24,12 +26,16 @@ function App() {
         return saved ? JSON.parse(saved) : null;
     });
 
+
+    const [user, setUser] = useState(null);
+
     /**
      * Gere le login du User et set la session
      * @param pseudo
+     * @param isAdmin
      */
-    const handleLogin = (pseudo) => {
-        const newSession = {user: pseudo, loggedIn: true};
+    const handleLogin = (pseudo, isAdmin) => {
+        const newSession = {user: pseudo, loggedIn: true, isAdmin};
         setSession(newSession);               // ← met à jour App.tsx
         localStorage.setItem('session', JSON.stringify(newSession));
     };
@@ -39,6 +45,7 @@ function App() {
      */
     const handleLogout = () => {
         setSession(null);
+        setUser(null);
         localStorage.removeItem('session');
     };
     const {t} = useTranslation();
@@ -49,47 +56,59 @@ function App() {
 
 
     return (
-        <BrowserRouter>
-            <ThemeProvider>
-                <div className="App">
-                    <BarreDeNavigation session={session} onLogout={handleLogout}/>
-                    <Container>
-                        <Routes>
-                            <Route path="/" element={<h2>{t('pageAccueil')}</h2>}/>
-                            <Route
-                                path="salons"
-                                element={
-                                    <RouteConnecte session={session}>
-                                        <Salons user={session?.user}/>
-                                    </RouteConnecte>
-                                }
-                            />
-                            <Route
-                                path="messages-privés"
-                                element={
-                                    <RouteConnecte session={session}>
-                                        {<DM/>}
-                                    </RouteConnecte>
-                                }
-                            />
-                            <Route
-                                path="profil"
-                                element={
-                                    <RouteConnecte session={session}>
-                                        <Profil user={session?.user}/>
-                                    </RouteConnecte>
-                                }
-                            />
-                            <Route
-                                path="connection"
-                                element={<Auth onLogin={handleLogin}/>}
-                            />
-                        </Routes>
-                    </Container>
-                    <FooterDePage/>
-                </div>
-            </ThemeProvider>
-        </BrowserRouter>
+        <UserContext.Provider value={{user, setUser}}>
+            <BrowserRouter>
+
+                <ThemeProvider>
+                    <div className="App">
+                        <BarreDeNavigation session={session} onLogout={handleLogout}/>
+                        <Container>
+                            <Routes>
+                                <Route path="/" element={<h2>{t('pageAccueil')}</h2>}/>
+                                <Route
+                                    path="salons"
+                                    element={
+                                        <RouteConnecte session={session}>
+                                            <Salons user={session?.user}/>
+                                        </RouteConnecte>
+                                    }
+                                />
+                                <Route
+                                    path="messages-privés"
+                                    element={
+                                        <RouteConnecte session={session}>
+                                            {<DM/>}
+                                        </RouteConnecte>
+                                    }
+                                />
+                                <Route
+                                    path="profil"
+                                    element={
+                                        <RouteConnecte session={session}>
+                                            <Profil user={session?.user}/>
+                                        </RouteConnecte>
+                                    }
+                                />
+                                <Route
+                                    path="connection"
+                                    element={<Auth onLogin={handleLogin}/>}
+                                />
+                                <Route
+                                    path="admin"
+                                    element={
+                                        <RouteConnecte session={session}>
+                                            {session?.isAdmin && ( <AdminPanel/>)}
+                                        </RouteConnecte>
+                                    }
+                                />
+                            </Routes>
+                        </Container>
+                        <FooterDePage/>
+                    </div>
+                </ThemeProvider>
+
+            </BrowserRouter>
+        </UserContext.Provider>
     )
 }
 

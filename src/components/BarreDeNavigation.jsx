@@ -10,15 +10,29 @@ import { Navbar, Nav, Container } from 'react-bootstrap';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from './contexts/ThemeContext.jsx';
+import {setDarkModePreference, setLanguagePreference} from "../data/apiManager.js";
+import {useContext} from "react";
+import {UserContext} from "./contexts/UserContext.js";
 
 function BarreDeNavigation({ session, onLogout }) {
+    const { user } = useContext(UserContext);
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { theme, toggleTheme } = useTheme();
 
     const changeLanguage = (lng) => {
         i18n.changeLanguage(lng);
+        if (user) {
+            setLanguagePreference(user.user.id, lng, user.token);
+        }
     };
+
+    const handleThemeToggle = () => {
+        toggleTheme();
+        if (user) {
+            setDarkModePreference(user.user.id, theme === 'light', user.token);
+        }
+    }
 
     const handleClickLogout = () => {
         onLogout();
@@ -40,10 +54,13 @@ function BarreDeNavigation({ session, onLogout }) {
                     ) : (
                         <Nav.Link as={NavLink} to='connection'>{t('connexion')}</Nav.Link>
                     )}
+                    { session?.isAdmin && (
+                        <Nav.Link as={NavLink} to='admin'>{t('admin')}</Nav.Link>
+                    )}
 
                     <button className={`${theme}`} onClick={() => changeLanguage('fr')}>fr</button>
                     <button className={`${theme}`} onClick={() => changeLanguage('en')}>en</button>
-                    <button className={`${theme}`} onClick={toggleTheme}>Mode</button>
+                    <button className={`${theme}`} onClick={handleThemeToggle}>Mode</button>
                 </Nav>
             </Container>
         </Navbar>
