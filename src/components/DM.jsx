@@ -1,14 +1,15 @@
-import {useState, useEffect, useRef, useMemo} from "react";
-import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
+import {useState, useEffect, useRef, useMemo, useContext} from "react";
 import {useTranslation} from "react-i18next";
 import { useChannel } from "../data/useDmChannel";
-import { createMessage } from "../data/apiManager";
+import {createMessage, getMessageByDmId, getDmsById} from "../data/apiManager";
+import {UserContext} from "./contexts/UserContext.js";
+import {getHistorique, getUsers} from "../data/historiqueManager.js";
 
 export default function Messenger() {
-    const FORCED_DM_ID = 1;
     const {t} = useTranslation();
-    const currentUser = getUserInfo();
-    const currentUserId = currentUser?.id;
+
+    const {user} = useContext(UserContext);
+    const currentUserId = user.user.id;
 
     const [users, setUsers] = useState(() => getUsers().map(u => ({...u, online: true})));
     const [dmConversations, setDmConversations] = useState([]);
@@ -19,6 +20,7 @@ export default function Messenger() {
 
     const seenIdsRef = useRef(new Set());
 
+    // Online - offline
     useEffect(() => {
         const interval = setInterval(() => {
             setUsers(prev =>
@@ -31,9 +33,21 @@ export default function Messenger() {
     }, [currentUserId]);
 
     useEffect(() => {
-        const historique = getHistorique();
-        const dmEntries = historique.filter(e => e.userId1 && e.userId2 && e.userId);
-
+        const dms = async () => {
+            const dataDm = await getDmsById(currentUserId)
+            const dataMessage = await getMessageByDmId(dataDm.data.id)
+            return {
+                id: dataDm.data.id,
+                userId: dataMessage.data.userId,
+                userId1: dataDm.data.userId1,
+                userId2: dataDm.data.userId2,
+                content: dataMessage.data.content,
+                date: dataMessage.data.date,
+        }
+        }
+        console.log(dms);
+        const dmEntries = dms.filter(e => e.userId1 && e.userId2 && e.userId);
+        console.log(dmEntries);
         const convMap = {};
         dmEntries.forEach(entry => {
             const key = [entry.userId1, entry.userId2].sort().join("-");
@@ -52,7 +66,7 @@ export default function Messenger() {
                     userId: entry.userId,
                     content: entry.content,
                     date: entry.date,
-                    dm_id: entry.dm_id ?? null,
+                    dm_id: entry.dm_id,
                 });
                 if (!convMap[key].dm_id && entry.dm_id != null) {
                     convMap[key].dm_id = entry.dm_id;
@@ -77,6 +91,7 @@ export default function Messenger() {
         // eslint-disable-next-line
     }, [currentUserId]);
 
+    // Scroll
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [dmConversations, selectedUserId]);
@@ -95,7 +110,7 @@ export default function Messenger() {
         return getDM(currentUserId, selectedUserId);
     }, [dmConversations, currentUserId, selectedUserId]);
 
-    const activeChannelName = `dm.${FORCED_DM_ID}`;
+    const activeChannelName = `dm.${currentUserId}`;
 
     //  ws
     useChannel(activeChannelName, ({ message }) => {
@@ -117,7 +132,7 @@ export default function Messenger() {
             date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
             userId1: currentUserId,
             userId2: selectedUserId,
-            dm_id: FORCED_DM_ID,
+            dm_id: currentUserId,
         };
 
         setDmConversations(prev => {
@@ -141,7 +156,7 @@ export default function Messenger() {
                     id: [currentUserId, selectedUserId].sort().join("-"),
                     userId1: currentUserId,
                     userId2: selectedUserId,
-                    dm_id: FORCED_DM_ID,
+                    dm_id: currentUserId,
                     messages: [newMsg],
                 },
             ];
@@ -153,18 +168,14 @@ export default function Messenger() {
         if (!msgText.trim() || !selectedUserId) return;
 
         const newMessage = {
-            id: Date.now(),
-            userId: currentUserId,
-            content: msgText,
-            date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            userId1: currentUserId,
-            userId2: selectedUserId,
-            dm_id: FORCED_DM_ID,
-        };
+            dm_id: currentUserId,
+            user_id: currentUserId,
+            contenu: msgText,
+            channel_id: currentUserId,
+        }
 
-        console.info("[UI] sendMessage →", { channel: activeChannelName, content: newMessage.content });
-
-        addToHistorique(newMessage);
+        const data = await createMessage(newMessage);
+        console.info("[Client] createMessage ok:", data);
 
         setDmConversations(prev => {
             const key = [currentUserId, selectedUserId].sort().join("-");
@@ -174,10 +185,10 @@ export default function Messenger() {
                     (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
             );
             if (dmIndex !== -1) {
-                const newDM = { ...prev[dmIndex], dm_id: FORCED_DM_ID, messages: [...prev[dmIndex].messages, newMessage] };
+                const newDM = { ...prev[dmIndex], dm_id: currentUserId, messages: [...prev[dmIndex].messages, newMessage] };
                 return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
             } else {
-                return [...prev, { id: key, userId1: currentUserId, userId2: selectedUserId, dm_id: FORCED_DM_ID, messages: [newMessage] }];
+                return [...prev, { id: key, userId1: currentUserId, userId2: selectedUserId, dm_id: currentUserId, messages: [newMessage] }];
             }
         });
 
@@ -185,25 +196,14 @@ export default function Messenger() {
     setTypingUser(selectedUserId);
 
     const message = {
-        dm_id: FORCED_DM_ID,
+        dm_id: currentUserId,
         user_id: selectedUserId,
         contenu: "Okay Garmin.",
+        channel_id: currentUserId,
     }
 
-    const data = await createMessage(message);
-    console.info("[API] createMessage ok:", data);
-
-    const reponseApi = {
-        id: Date.now(),
-        userId: message.user_id,
-        content: message.contenu,
-        date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-        userId1: selectedUserId,
-        userId2: currentUserId,
-        dm_id: message.dm_id,
-    };
-    console.log(reponseApi);
-    addToHistorique(reponseApi);
+    const data2 = await createMessage(message);
+    console.info("[API] createMessage ok:", data2);
 
     setText("");
     setTypingUser(currentUserId);
