@@ -204,6 +204,16 @@ export async function getDmsById(userId) {
 
 /**
  * retourne les dms selon le id du user
+ * @param userId
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getOtherUserByDmId(userId) {
+    return axios.get(`${apiBaseUrl}/dms/user/${userId}/other`)
+        .then((response) => response.data);
+}
+
+/**
+ * retourne les dms selon le id du user
  * @param dmId
  * @returns {Promise<axios.AxiosResponse<any>>}
  */

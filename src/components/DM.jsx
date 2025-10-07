@@ -1,9 +1,8 @@
 import {useState, useEffect, useRef, useMemo, useContext} from "react";
 import {useTranslation} from "react-i18next";
 import { useChannel } from "../data/useDmChannel";
-import {createMessage, getMessageByDmId, getDmsById} from "../data/apiManager";
+import {createMessage, getMessageByDmId, getDmsById, getOtherUserByDmId} from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
-import {getHistorique, getUsers} from "../data/historiqueManager.js";
 
 export default function Messenger() {
     const {t} = useTranslation();
@@ -11,7 +10,7 @@ export default function Messenger() {
     const {user} = useContext(UserContext);
     const currentUserId = user.user.id;
 
-    const [users, setUsers] = useState(() => getUsers().map(u => ({...u, online: true})));
+    const [users, setUsers] = useState([]);
     const [dmConversations, setDmConversations] = useState([]);
     const [selectedUserId, setSelectedUserId] = useState("");
     const [text, setText] = useState("");
@@ -19,6 +18,54 @@ export default function Messenger() {
     const messagesEndRef = useRef(null);
 
     const seenIdsRef = useRef(new Set());
+
+
+
+    const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
+
+    useEffect(() => {
+        if (!currentUserId) return;
+
+        (async () => {
+            try {
+                const rawDms = await getDmsById(currentUserId);
+                const dms = toArray(rawDms);
+                const dataUsers = await getOtherUserByDmId(currentUserId);
+                setUsers(toArray(dataUsers))
+
+                const convs = await Promise.all(
+                    dms.map(async (dm) => {
+                        const rawMsgs = await getMessageByDmId(dm.id);   // GET /messages/{dmId}/message
+                        const msgs = toArray(rawMsgs);
+                        return {
+                            id: dm.id,
+                            userId1: dm.user_id1,
+                            userId2: dm.user_id2,
+                            dm_id: dm.id,
+                            messages: msgs.map((m, i) => ({
+                                id: m.id,
+                                userId: m.user_id,
+                                content: m.contenu,
+                                date: m.date,
+                                dm_id: dm.id,
+                            })),
+                        };
+                    })
+                );
+
+                convs.forEach(c => c.messages.sort((a,b) => new Date(a.date) - new Date(b.date)));
+                setDmConversations(convs);
+
+                if (!selectedUserId && convs.length) {
+                    const first = convs[0];
+                    setSelectedUserId(first.userId1 === currentUserId ? first.userId2 : first.userId1);
+                }
+            } catch (e) {
+                console.error("[BOOT] load error:", e);
+                setDmConversations([]); // évite l'état bancal
+            }
+        })();
+    }, [currentUserId]);
 
     // Online - offline
     useEffect(() => {
@@ -30,65 +77,6 @@ export default function Messenger() {
             );
         }, 5000);
         return () => clearInterval(interval);
-    }, [currentUserId]);
-
-    useEffect(() => {
-        const dms = async () => {
-            const dataDm = await getDmsById(currentUserId)
-            const dataMessage = await getMessageByDmId(dataDm.data.id)
-            return {
-                id: dataDm.data.id,
-                userId: dataMessage.data.userId,
-                userId1: dataDm.data.userId1,
-                userId2: dataDm.data.userId2,
-                content: dataMessage.data.content,
-                date: dataMessage.data.date,
-        }
-        }
-        console.log(dms);
-        const dmEntries = dms.filter(e => e.userId1 && e.userId2 && e.userId);
-        console.log(dmEntries);
-        const convMap = {};
-        dmEntries.forEach(entry => {
-            const key = [entry.userId1, entry.userId2].sort().join("-");
-            if (!convMap[key]) {
-                convMap[key] = {
-                    id: key,
-                    userId1: entry.userId1,
-                    userId2: entry.userId2,
-                    messages: [],
-                    dm_id: entry.dm_id ?? null,
-                };
-            }
-            if (!convMap[key].messages.find(m => m.id === entry.id)) {
-                convMap[key].messages.push({
-                    id: entry.id,
-                    userId: entry.userId,
-                    content: entry.content,
-                    date: entry.date,
-                    dm_id: entry.dm_id,
-                });
-                if (!convMap[key].dm_id && entry.dm_id != null) {
-                    convMap[key].dm_id = entry.dm_id;
-                }
-            }
-        });
-
-        const allDMs = Object.values(convMap).filter(
-            dm => dm.userId1 === currentUserId || dm.userId2 === currentUserId
-        );
-        allDMs.forEach(dm => dm.messages.sort((a, b) => a.id - b.id));
-        setDmConversations(allDMs);
-
-        if (!selectedUserId || !allDMs.some(dm => [dm.userId1, dm.userId2].includes(selectedUserId))) {
-            if (allDMs.length > 0) {
-                const firstOther = allDMs[0].userId1 === currentUserId ? allDMs[0].userId2 : allDMs[0].userId1;
-                setSelectedUserId(firstOther);
-            } else {
-                setSelectedUserId("");
-            }
-        }
-        // eslint-disable-next-line
     }, [currentUserId]);
 
     // Scroll
@@ -161,6 +149,7 @@ export default function Messenger() {
                 },
             ];
         });
+
     }, [".message.sent"]);
 
     // envoi message
@@ -178,43 +167,48 @@ export default function Messenger() {
         console.info("[Client] createMessage ok:", data);
 
         setDmConversations(prev => {
-            const key = [currentUserId, selectedUserId].sort().join("-");
             const dmIndex = prev.findIndex(
                 dm =>
                     (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
                     (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
             );
             if (dmIndex !== -1) {
-                const newDM = { ...prev[dmIndex], dm_id: currentUserId, messages: [...prev[dmIndex].messages, newMessage] };
+                const newDM = {
+                    ...prev[dmIndex],
+                    dm_id: currentUserId,
+                    messages: [...prev[dmIndex].messages, newMessage]
+                };
                 return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
             } else {
-                return [...prev, { id: key, userId1: currentUserId, userId2: selectedUserId, dm_id: currentUserId, messages: [newMessage] }];
+                return [...prev, {
+                    userId1: currentUserId,
+                    userId2: selectedUserId,
+                    dm_id: currentUserId,
+                    messages: [newMessage],
+                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                }];
             }
         });
+        setText("");
+        setTypingUser(selectedUserId);
 
-    setText("");
-    setTypingUser(selectedUserId);
+        await createMessage({
+            dm_id: currentUserId,
+            user_id: selectedUserId,
+            contenu: "Okay Garmin.",
+            channel_id: currentUserId,
+        });
 
-    const message = {
-        dm_id: currentUserId,
-        user_id: selectedUserId,
-        contenu: "Okay Garmin.",
-        channel_id: currentUserId,
-    }
+        setText("");
+        setTypingUser(currentUserId);
 
-    const data2 = await createMessage(message);
-    console.info("[API] createMessage ok:", data2);
-
-    setText("");
-    setTypingUser(currentUserId);
     };
 
     const userDMs = dmConversations
         .map(dm => {
-            const otherUserId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
-            const otherUser = getUserById(otherUserId);
-            const lastMessage = dm.messages.at(-1);
-            return {...dm, otherUser, lastMessage};
+            const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
+            const otherUser = users.find(u => u.id === otherId);
+            return { ...dm, otherUser, lastMessage: dm.messages.at(-1) };
         })
         .filter(dm => dm.otherUser);
 
