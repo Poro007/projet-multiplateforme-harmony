@@ -19,8 +19,6 @@ export default function Messenger() {
 
     const seenIdsRef = useRef(new Set());
 
-
-
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
 
     useEffect(() => {
@@ -166,6 +164,7 @@ export default function Messenger() {
         const data = await createMessage(newMessage);
         console.info("[Client] createMessage ok:", data);
 
+        /*
         setDmConversations(prev => {
             const dmIndex = prev.findIndex(
                 dm =>
@@ -188,7 +187,7 @@ export default function Messenger() {
                     date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                 }];
             }
-        });
+        });*/
         setText("");
         setTypingUser(selectedUserId);
 
