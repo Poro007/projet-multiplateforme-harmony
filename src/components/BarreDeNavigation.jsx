@@ -45,7 +45,7 @@ function BarreDeNavigation({ session, onLogout }) {
                 <Navbar.Brand>Harmony</Navbar.Brand>
                 <Nav className='me-auto'>
                     <Nav.Link as={NavLink} to='/'>{t('accueil')}</Nav.Link>
-                    <Nav.Link as={NavLink} to='salons'>{t('salons ')}</Nav.Link>
+                    <Nav.Link as={NavLink} to='salons'>{t('salons')}</Nav.Link>
                     <Nav.Link as={NavLink} to='messages-privés'>{t('DM')}</Nav.Link>
                     <Nav.Link as={NavLink} to='profil'>{t('profil')}</Nav.Link>
 
