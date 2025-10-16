@@ -21,6 +21,7 @@ export default function Messenger() {
 
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
 
+    // get tout les dms et messages du user
     useEffect(() => {
         if (!currentUserId) return;
 
@@ -84,31 +85,27 @@ export default function Messenger() {
 
     const getUserById = (id) => users.find(u => u.id === id);
 
-    const getDM = (userId1, userId2) => {
+    const currentDM = useMemo(() => {
         return dmConversations.find(
             dm =>
-                (dm.userId1 === userId1 && dm.userId2 === userId2) ||
-                (dm.userId1 === userId2 && dm.userId2 === userId1)
+                (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
+                (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
         );
-    };
-
-    const currentDM = useMemo(() => {
-        return getDM(currentUserId, selectedUserId);
     }, [dmConversations, currentUserId, selectedUserId]);
 
-    const activeChannelName = `dm.${currentUserId}`;
+    // Channel id ex. 13
+    const channelId = currentUserId + "" + selectedUserId
+    // Nom du channel ex. dm.13
+    const channelName = useMemo(() => {
+        if (!currentUserId || !selectedUserId) return null;
+        return `dm.${String(currentUserId)}${String(selectedUserId)}`;
+    }, [currentUserId, selectedUserId]);
 
-    //  ws
-    useChannel(activeChannelName, ({ message }) => {
-        if (!message) {
-            console.warn("[WS] event payload sans 'message'");
-            return;
-        }
+    // abonnement au channel
+    useChannel(channelName, ({ message }) => {
+        if (!currentUserId || !selectedUserId) return;
+
         const serverId = message.id ?? null;
-        if (serverId && seenIdsRef.current.has(serverId)) {
-            console.info("[WS] message déjà vu (skip):", serverId);
-            return;
-        }
         if (serverId) seenIdsRef.current.add(serverId);
 
         const newMsg = {
@@ -118,7 +115,7 @@ export default function Messenger() {
             date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
             userId1: currentUserId,
             userId2: selectedUserId,
-            dm_id: currentUserId,
+            dm_id: message.dm_id,
         };
 
         setDmConversations(prev => {
@@ -142,7 +139,6 @@ export default function Messenger() {
                     id: [currentUserId, selectedUserId].sort().join("-"),
                     userId1: currentUserId,
                     userId2: selectedUserId,
-                    dm_id: currentUserId,
                     messages: [newMsg],
                 },
             ];
@@ -150,54 +146,42 @@ export default function Messenger() {
 
     }, [".message.sent"]);
 
-    // envoi message
+    // Avoir le bon dmId
+    async function getDmId(currentUserId, otherUserId) {
+        const raw = await getDmsById(currentUserId);
+        const dms = toArray(raw);
+        const dm = dms.find(d =>
+            (d.user_id1 === currentUserId && d.user_id2 === otherUserId) ||
+            (d.user_id1 === otherUserId && d.user_id2 === currentUserId)
+        );
+        return dm?.id ?? null;
+    }
+
+    // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
         if (!msgText.trim() || !selectedUserId) return;
 
-        const newMessage = {
-            dm_id: currentUserId,
+        const dmId = await getDmId(currentUserId, selectedUserId);
+
+        await createMessage({
+            dm_id: dmId,
             user_id: currentUserId,
             contenu: msgText,
-            channel_id: currentUserId,
-        }
+            channel_id: channelId,
+        });
+        console.info("[Client] message créé");
 
-        const data = await createMessage(newMessage);
-        console.info("[Client] createMessage ok:", data);
-
-        /*
-        setDmConversations(prev => {
-            const dmIndex = prev.findIndex(
-                dm =>
-                    (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
-                    (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
-            );
-            if (dmIndex !== -1) {
-                const newDM = {
-                    ...prev[dmIndex],
-                    dm_id: currentUserId,
-                    messages: [...prev[dmIndex].messages, newMessage]
-                };
-                return [...prev.slice(0, dmIndex), newDM, ...prev.slice(dmIndex + 1)];
-            } else {
-                return [...prev, {
-                    userId1: currentUserId,
-                    userId2: selectedUserId,
-                    dm_id: currentUserId,
-                    messages: [newMessage],
-                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-                }];
-            }
-        });*/
         setText("");
         setTypingUser(selectedUserId);
 
         await createMessage({
-            dm_id: currentUserId,
+            dm_id: dmId,
             user_id: selectedUserId,
             contenu: "Okay Garmin.",
-            channel_id: currentUserId,
+            channel_id: channelId,
         });
 
+        console.info("[API] message créé");
         setText("");
         setTypingUser(currentUserId);
 
