@@ -45,7 +45,7 @@ export default function Messenger() {
                                 id: m.id,
                                 userId: m.user_id,
                                 content: m.contenu,
-                                date: m.date,
+                                date: new Date(m.date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                                 dm_id: dm.id,
                             })),
                         };
@@ -95,6 +95,7 @@ export default function Messenger() {
 
     // Channel id ex. 13
     const channelId = currentUserId + "" + selectedUserId
+
     // Nom du channel ex. dm.13
     const channelName = useMemo(() => {
         if (!currentUserId || !selectedUserId) return null;
@@ -119,11 +120,7 @@ export default function Messenger() {
         };
 
         setDmConversations(prev => {
-            const idx = prev.findIndex(
-                dm =>
-                    (dm.userId1 === currentUserId && dm.userId2 === selectedUserId) ||
-                    (dm.userId1 === selectedUserId && dm.userId2 === currentUserId)
-            );
+            const idx = prev.findIndex(dm => dm.dm_id === message.dm_id);
             if (idx !== -1) {
                 const copy = [...prev];
                 copy[idx] = {
@@ -136,7 +133,7 @@ export default function Messenger() {
             return [
                 ...prev,
                 {
-                    id: [currentUserId, selectedUserId].sort().join("-"),
+                    id: channelId,
                     userId1: currentUserId,
                     userId2: selectedUserId,
                     messages: [newMsg],
@@ -147,22 +144,22 @@ export default function Messenger() {
     }, [".message.sent"]);
 
     // Avoir le bon dmId
-    async function getDmId(currentUserId, otherUserId) {
-        const raw = await getDmsById(currentUserId);
-        const dms = toArray(raw);
-        const dm = dms.find(d =>
-            (d.user_id1 === currentUserId && d.user_id2 === otherUserId) ||
-            (d.user_id1 === otherUserId && d.user_id2 === currentUserId)
+    const getDmId = (userId, otherUserId) => {
+        const dm = dmConversations.find(
+            d =>
+                (d.userId1 === userId && d.userId2 === otherUserId) ||
+                (d.userId1 === otherUserId && d.userId2 === userId)
         );
-        return dm?.id ?? null;
-    }
+        return dm?.dm_id ?? null;
+    };
 
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
         if (!msgText.trim() || !selectedUserId) return;
 
-        const dmId = await getDmId(currentUserId, selectedUserId);
+        const dmId = getDmId(currentUserId, selectedUserId);
 
+        // message client
         await createMessage({
             dm_id: dmId,
             user_id: currentUserId,
@@ -174,6 +171,7 @@ export default function Messenger() {
         setText("");
         setTypingUser(selectedUserId);
 
+        // Réponse auto API
         await createMessage({
             dm_id: dmId,
             user_id: selectedUserId,
@@ -182,11 +180,11 @@ export default function Messenger() {
         });
 
         console.info("[API] message créé");
-        setText("");
-        setTypingUser(currentUserId);
 
+        setTypingUser(currentUserId);
     };
 
+    // Liste contacts et dernier message
     const userDMs = dmConversations
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
