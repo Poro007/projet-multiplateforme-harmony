@@ -7,7 +7,7 @@ import SalonMembers from "./Salons/SalonMembers.jsx";
 import ChatInput from "./Shared/ChatInput.jsx";
 import SalonsMessages from "./Salons/SalonsMessages.jsx";
 import {
-    addMemberToSalon,
+    addMemberToSalon, createDm,
     createSalon,
     getNonMembersBySalon,
     getSalonsById,
@@ -260,6 +260,22 @@ export default function Salons() {
 
     const salonActif = getSalonsById(activeSalonId, user.token);
 
+    const handleCreateDm = async (otherUser) => {
+        const ok = window.confirm(`Créer un DM avec ${otherUser.name} ?`);
+        if (!ok) return;
+
+        try {
+            const res = await createDm({ user_id1: userId, user_id2: otherUser.id });
+            if (res.created) {
+                console.info(`DM créé avec ${otherUser.name}`);
+            } else {
+                console.info(`DM existant avec ${otherUser.name}`);
+            }
+        } catch (e) {
+            console.error("Création DM échouée:", e);
+        }
+    };
+
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -279,8 +295,11 @@ export default function Salons() {
             <main>
                 <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t}/>
                 <SalonMembers salonMembers={salonMembers} t={t}/>
-                <SalonsMessages messages={messagesBySalon[activeSalonId] || []} users={users}
-                                getColorFromString={getColorFromString}/>
+                <SalonsMessages
+                    messages={messagesBySalon[activeSalonId] || []}
+                    users={users}
+                    getColorFromString={getColorFromString}
+                    onCreateDm={handleCreateDm}/>
                 {typingUser && (
                     <div style={{fontStyle: "italic", color: "#888", margin: "0.5rem 0"}}>
                         {users.find(u => u.id === typingUser)?.name} {t("ecrit")}

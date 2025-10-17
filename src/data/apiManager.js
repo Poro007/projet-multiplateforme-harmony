@@ -222,4 +222,29 @@ export async function getMessageByDmId(dmId) {
         .then((response) => response.data);
 }
 
+/**
+ * Crée un DM entre userId1 et userId2 s'il n'existe pas.
+ * Retour: { already: boolean, dm: { id, user_id1, user_id2 } }
+ */
+export async function createDm(userId1, userId2) {
+    const raw = await getDmsById(userId1);
+    const dms = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : []);
+
+    const existing = dms.find(d =>
+        (d.user_id1 === userId1 && d.user_id2 === userId2) ||
+        (d.user_id1 === userId2 && d.user_id2 === userId1)
+    );
+
+    if (existing) {
+        return true;
+    }
+
+    await axios.post(`${apiBaseUrl}/dms`, {
+        user_id1: userId1,
+        user_id2: userId2,
+    });
+
+    return false;
+}
+
 
