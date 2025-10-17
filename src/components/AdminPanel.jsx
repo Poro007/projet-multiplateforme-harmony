@@ -70,6 +70,38 @@ export default function AdminPanel() {
         setMessages(messages.filter(m => m.id !== id));
     };
 
+
+    const changerPrivate = async (roomId, isPrivate) => {
+        // Declare and initialize `nouvelleIsPrivate`
+        const nouvelleIsPrivate = isPrivate ? 0 : 1;
+
+        // Confirmation message
+        const confirmMessage = nouvelleIsPrivate
+            ? (t("confirmMakePrivate") || "Are you sure you want to make this channel private?")
+            : (t("confirmMakePublic") || "Are you sure you want to make this channel public?");
+
+        if (!window.confirm(confirmMessage)) return;
+
+        try {
+            const res = await fetch(`http://localhost:8000/api/salons/${roomId}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ is_private: nouvelleIsPrivate }),
+            });
+
+            if (!res.ok) throw new Error(`Server responded ${res.status}`);
+
+            // Update state
+            setRooms(prev => prev.map(r => (r.id === roomId ? { ...r, is_private: nouvelleIsPrivate } : r)));
+        } catch (err) {
+            console.error("Failed to toggle privacy:", err);
+            alert("Failed to update room privacy.");
+        }
+    };
+
     return (
         <div className="p-6 max-w-6xl mx-auto space-y-8">
             <h1 className="text-3xl font-bold mb-6">{t("menuAdmin")}</h1>
@@ -141,6 +173,12 @@ export default function AdminPanel() {
                                         className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
                                     >
                                         {t("delete")}
+                                    </button>
+                                    <button
+                                        onClick={() => changerPrivate(room.id, room.is_private)}
+                                        className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded ml-2"
+                                    >
+                                        {room.is_private ? (t("makePublic") || "Make public") : (t("makePrivate") || "Make private")}
                                     </button>
                                 </li>
                             ))}
