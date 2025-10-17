@@ -28,5 +28,13 @@
   "menuAdmin": "Admin Menu",
   "users": "Users",
   "delete": "Delete",
-  "message": "Messages"
+  "message": "Messages",
+  "salonsPublics": "Available Public Channels",
+  "rejoindre": "Join the channel",
+  "makePublic": "Make Public",
+  "makePrivate": "Make Private",
+  "confirmMakePrivate": "Are you sure you want to make this channel private?",
+  "confirmMakePublic": "Are you sure you want to make this channel public?",
+  "leave": "Leave Channel",
+  "confirmLeave": "Are you sure you want to leave this channel?"
 }

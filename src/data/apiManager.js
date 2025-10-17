@@ -222,4 +222,26 @@ export async function getMessageByDmId(dmId) {
         .then((response) => response.data);
 }
 
+/**
+ * retourne les salons publics dont l'utilisateur n'est pas membre
+ * @param userId - id de l'utilisateur
+ * @param token - token d'authentification
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getSalonsPublicsNotMember(userId, token) {
+    return axios.get(`${apiBaseUrl}/salons_members/public/notMembers/${userId}`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
+        .then((response) => response.data);
+}
 
+export async function removeMemberFromSalon(salon_id, user_id, token) {
+    return axios.delete(`${apiBaseUrl}/salons_members/${salon_id}/members/${user_id}`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
+        .then((response) => response.data);
+}
