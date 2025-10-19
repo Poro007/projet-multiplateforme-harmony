@@ -14,22 +14,16 @@ function getColorFromString(str) {
 
 export default function SalonsMessages({
                                            messages = [],
-                                           users = [],
+                                           salonMembers = [],
                                            typingUser,
                                        }) {
     const messagesEndRef = useRef(null);
-
-    useEffect(() => {
-        if (messagesEndRef.current) {
-            messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-        }
-    }, [messages]);
 
     return (
         <>
             <div style={{ flex: 1, padding: "1rem", overflowY: "auto" }}>
                 {(messages || []).map(m => {
-                    const sender = users.find(u => u.id === m.userId);
+                    const sender = salonMembers.find(u => u.id === m.userId);
                     return (
                         <div
                             key={m.id}

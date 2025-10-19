@@ -1,3 +1,4 @@
+import {useState, useEffect, useRef, useMemo} from "react";
 
 import {useState, useEffect, useRef} from "react";
 import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
@@ -8,16 +9,19 @@ import SalonMembers from "./Salons/SalonMembers.jsx";
 import ChatInput from "./Shared/ChatInput.jsx";
 import SalonsMessages from "./Salons/SalonsMessages.jsx";
 import {
-    addMemberToSalon,
-    createSalon,
+    addMemberToSalon, createDm, createMessage,
+    createSalon, getDmsById, getMessageBySalonId,
     getNonMembersBySalon,
     getSalonsById,
+    getSalonsByUser, getUserById,
+    getUserBySalon
     getSalonsByUser,
     getUserBySalon,
     getSalonsPublicsNotMember, removeMemberFromSalon
 } from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
+import {useChannel} from "../data/useDmChannel.js";
 
 /**
  * Composant principal de gestion des salons de discussion.
@@ -53,6 +57,49 @@ export default function Salons() {
 
     const messagesEndRef = useRef(null);
 
+
+    // Logique ws
+
+    // Nom du channel ex. dm.13
+    const salonChannelName = useMemo(() => {
+        if (!activeSalonId) return null;
+        return `salon.${String(activeSalonId)}`;
+    }, [activeSalonId]);
+
+    const seenSalonMsgIdsRef = useRef(new Set());
+
+    useChannel(salonChannelName, ({ message }) => {
+        if (!activeSalonId) return;
+
+        const {
+            id,
+            user_id,
+            contenu,
+            date,
+            salon_id,
+        } = message;
+
+        // Anti-doublon
+        if (id && seenSalonMsgIdsRef.current.has(id)) return;
+        if (id) seenSalonMsgIdsRef.current.add(id);
+
+        const newMsg = {
+            id: id ?? Date.now(),
+            userId: user_id,
+            content: contenu ?? "",
+            rawDate: date ?? new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+            salonId: salon_id,
+        };
+
+        setMessagesBySalon(prev => {
+            const list = prev[salon_id] ?? [];
+
+            const next = { ...prev, [salon_id]: [...list, newMsg] };
+
+            next[salon_id].sort((a, b) => new Date(a.date) - new Date(b.date));
+            return next;
+        });
+    }, [".message.sent"]);
 
     const [reloadHistorique ,setReloadHistorique] = useState(0);
 
@@ -96,7 +143,6 @@ export default function Salons() {
     useEffect(() => {
         async function fetchSalons() {
             const result = await getSalonsByUser(userId, user.token);
-            console.log(result.data);
             setUserSalons(result?.data || []);
         }
 
@@ -145,56 +191,7 @@ export default function Salons() {
         return `hsl(${hash % 360}, 60%, 70%)`;
     };
 
-    const sendMessage = (msgText) => {
-        if (!msgText.trim()) return;
-        if (!activeSalonId) return;
-
-        const newMsg = {
-            id: Date.now(),
-            userId,
-            content: msgText,
-            date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            salonId: activeSalonId,
-        };
-
-        addToHistorique(newMsg);
-        setReloadHistorique(r => r + 1);
-
-        setMessagesBySalon(prev => ({
-            ...prev,
-            [activeSalonId]: [...(prev[activeSalonId] || []), newMsg],
-        }));
-
-        setText("");
-        setTypingUser(null);
-
-        const salon = userSalons.find(s => s.id === activeSalonId);
-        const otherMemberId = (salon?.members || []).find(id => id !== userId) || null;
-        if (otherMemberId) {
-            setTypingUser(otherMemberId);
-            setTimeout(() => {
-                const autoReply = {
-                    id: Date.now() + 1,
-                    userId: otherMemberId,
-                    content: "Réponse automatique !",
-                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-                    salonId: activeSalonId,
-                };
-
-                addToHistorique(autoReply);
-
-                setMessagesBySalon(prev => ({
-                    ...prev,
-                    [activeSalonId]: [
-                        ...(prev[activeSalonId] || []),
-                        autoReply,
-                    ],
-                }));
-                setTypingUser(null);
-            }, 1500);
-        }
-    };
-
+    // Création d'un salon (l'utilisateur connecté est automatiquement membre du salon)
     const confirmAddSalon = async () => {
         if (!newSalonName.trim()) return;
         const newSalon = {name: newSalonName.trim()};
@@ -239,6 +236,8 @@ export default function Salons() {
 
 
     useEffect(() => {
+        if (!activeSalonId) return;
+
         let mounted = true;
         async function fetchSalon() {
             if (!activeSalonId) {
@@ -280,6 +279,35 @@ export default function Salons() {
             }
             const result = await getNonMembersBySalon(activeSalonId, user.token);
             setAvailableUsers(result?.data || []);
+
+            // GET Messages salon
+            await (async () => {
+                try {
+                    const res = await getMessageBySalonId(activeSalonId);
+                    const arr = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+
+
+
+                    const messages = arr.map(m => (
+                        {
+                        id: m.id,
+                        userId: m.user_id,
+                        content: m.contenu,
+                        date: m.date || new Date().toISOString(),
+                        salonId: activeSalonId,
+                    }));
+
+                    messages.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                    setMessagesBySalon(prev => ({
+                        ...prev,
+                        [activeSalonId]: messages,
+                    }));
+                } catch (e) {
+                    console.error("[SALON] getMessageBySalonId failed:", e);
+                    setMessagesBySalon(prev => ({...prev, [activeSalonId]: []}));
+                }
+            })();
         }
         fetchAvailableUsers();
     }, [activeSalonId, user.token]);
@@ -334,6 +362,25 @@ export default function Salons() {
         }
     };
 
+    const handleCreateDm = async (otherUser) => {
+        const ok = window.confirm(`Créer un DM avec ${otherUser.name} ?`);
+        if (!ok) return;
+
+        const res = await createDm({ user_id1: userId, user_id2: otherUser.id });
+        console.log(res)
+    };
+
+    const sendSalonMessage = async (text) => {
+        await createMessage({
+            dm_id:null,
+            salon_id: activeSalonId,
+            user_id: userId,
+            contenu: text,
+            channel_id: activeSalonId,
+        });
+        console.info("[Client] message créé");
+    };
+
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -354,8 +401,12 @@ export default function Salons() {
             </aside>
             <main>
                 <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t} leaveSalon={leaveSalon}/>
-                <SalonMembers salonMembers={salonMembers} t={t}/>
-                <SalonsMessages messages={messagesBySalon[activeSalonId] || []} users={users}
+                <SalonMembers salonMembers={salonMembers} t={t} currentUserId={userId}
+                              onStartDm={handleCreateDm}/>
+                <SalonsMessages messages={(messagesBySalon[activeSalonId] || []).map(m => ({
+                    ...m,
+                    date: new Date(m.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                }))} salonMembers={salonMembers}
                                 getColorFromString={getColorFromString}/>
                 {typingUser && (
                     <div style={{fontStyle: "italic", color: "#888", margin: "0.5rem 0"}}>
@@ -363,7 +414,7 @@ export default function Salons() {
                     </div>
                 )}
 
-                <ChatInput text={text} setText={setText} sendMessage={sendMessage} t={t}/>
+                <ChatInput text={text} setText={setText} sendMessage={sendSalonMessage} t={t}/>
 
                 {addingMember ? (
                     <div style={{marginLeft: "1rem", display: "flex", gap: "0.5rem"}}>

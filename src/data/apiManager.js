@@ -223,6 +223,25 @@ export async function getMessageByDmId(dmId) {
 }
 
 /**
+ * retourne les messages selon le id du salon
+ * @param salonId
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getMessageBySalonId(salonId) {
+    return axios.get(`${apiBaseUrl}/messages/${salonId}/salon/message`)
+        .then((response) => response.data);
+}
+
+/**
+ * Crée un DM entre userId1 et userId2 s'il n'existe pas.
+ * Retour: { already: boolean, dm: { id, user_id1, user_id2 } }
+ */
+export async function createDm(ids) {
+    return axios.post(`${apiBaseUrl}/dms`, ids)
+        .then((response) => response.data);
+
+}
+
  * retourne les salons publics dont l'utilisateur n'est pas membre
  * @param userId - id de l'utilisateur
  * @param token - token d'authentification
