@@ -9,6 +9,8 @@ export default function SalonList({
                                       newSalonName,
                                       setNewSalonName,
                                       confirmAddSalon,
+                                      salonsPublics,
+                                      joinSalon,
                                       t
                                   }) {
 
@@ -69,6 +71,32 @@ export default function SalonList({
                     {t('creerSalon')}
                 </button>
             )}
+
+
+            {/* Affiche seulement les salons publics qui sont dispo */}
+
+            <h2>{t('salonsPublics')}</h2>
+            {salonsPublics.map(s => (
+                <div
+                    key={s.id}
+                    style={{
+                        padding: "0.5rem",
+                        cursor: "pointer",
+                        border: activeSalonId === s.id ? "1px solid #ccc" : "transparent",
+                        borderRadius: "5px",
+                        marginBottom: "0.25rem",
+                    }}
+                >
+                    # {s.name}
+                    <button onClick={() => joinSalon(s.id)}>{t('rejoindre')}</button>
+                </div>
+            ))}
+
         </div>
+
+
+
+
+
     );
 }

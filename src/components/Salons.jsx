@@ -1,4 +1,6 @@
 import {useState, useEffect, useRef, useMemo} from "react";
+
+import {useState, useEffect, useRef} from "react";
 import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
 import {useTranslation} from "react-i18next";
 import SalonList from "./Salons/SalonList.jsx";
@@ -13,6 +15,9 @@ import {
     getSalonsById,
     getSalonsByUser, getUserById,
     getUserBySalon
+    getSalonsByUser,
+    getUserBySalon,
+    getSalonsPublicsNotMember, removeMemberFromSalon
 } from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
@@ -20,28 +25,28 @@ import {useChannel} from "../data/useDmChannel.js";
 
 /**
  * Composant principal de gestion des salons de discussion.
- * Permet de créer des salons, d'envoyer des messages, d'ajouter des membres.
- * Simule la présence en ligne/offline des utilisateurs.
- * @returns {JSX.Element}
- * @constructor
  */
 export default function Salons() {
     const currentUser = getUserInfo();
     const {t} = useTranslation();
     const [userSalons, setUserSalons] = useState([]);
 
+    // liste des salons publics non joint par l'utilisateur
+    const [salonsPublics,setSalonsPublics] = useState([]);
+
     const {user} = useContext(UserContext);
     const userId = user.user.id;
-    // Utilisateurs (avec présence simulée)
+
     const [users, setUsers] = useState(() =>
         getUsers().map(u => ({...u, online: true}))
     );
 
-    // Salons/messages depuis l'historique partagé
-    const [salons, setSalons] = useState([]);
+    const [salons ,setSalons] = useState([]);
     const [messagesBySalon, setMessagesBySalon] = useState({});
 
-    // UI states
+    const [salonActif, setSalonActif] = useState(null);
+
+
     const [activeSalonId, setActiveSalonId] = useState("");
     const [typingUser, setTypingUser] = useState(null);
     const [text, setText] = useState("");
@@ -52,7 +57,6 @@ export default function Salons() {
 
     const messagesEndRef = useRef(null);
 
-    const [setReloadHistorique] = useState(0);
 
     // Logique ws
 
@@ -97,9 +101,8 @@ export default function Salons() {
         });
     }, [".message.sent"]);
 
+    const [reloadHistorique ,setReloadHistorique] = useState(0);
 
-    // Charge salons/messages depuis l'historique commun
-    // On garde l'historique pour le moment, mais normalement les messages devrait pas être la.
     useEffect(() => {
         const historique = getHistorique();
         let salonsFromHistory = [];
@@ -125,7 +128,6 @@ export default function Salons() {
             }
         });
 
-        // Applique les ajouts de membres
         addMembersFromHistory.forEach(add => {
             let idx = salonsFromHistory.findIndex(s => s.id === add.salonId);
             if (idx !== -1 && !salonsFromHistory[idx].members.includes(add.userId)) {
@@ -135,31 +137,41 @@ export default function Salons() {
 
         setSalons(salonsFromHistory);
         setMessagesBySalon(messagesFromHistory);
-    }, []);
+    }, []); // keep once
 
+    // get tout les salons de l'utilisateur connecté
     useEffect(() => {
         async function fetchSalons() {
             const result = await getSalonsByUser(userId, user.token);
-            setUserSalons(result?.data);
+            setUserSalons(result?.data || []);
         }
 
         fetchSalons();
-    }, [userId, user.token]);
+    }, [userId, user.token]); // fixed: add deps
 
-    // Salon actif par défaut
+    // fixed: add dependency array to avoid running every render (was causing re-renders)
     useEffect(() => {
+        async function fetchPublicSalons() {
+            const result = await getSalonsPublicsNotMember(userId, user.token);
+            console.log("salons pub non membres", result.data);
+            setSalonsPublics(result?.data || []);
+        }
+
+        fetchPublicSalons();
+    }, [userId, user.token]); // fixed deps
+
+    // Salon actif par défaut: use userSalons (was using `salons` mistakenly)
+    useEffect(() => {
+        // if the current active salon is not in the user's list, pick the first available
         if (!userSalons.find(s => s.id === activeSalonId)) {
             setActiveSalonId(userSalons[0]?.id || "");
         }
-        // eslint-disable-next-line
-    }, [salons, userId]);
+    }, [userSalons, userId]); // fixed deps
 
-    // Scroll auto
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messagesBySalon, activeSalonId]);
 
-    // Simule la présence online/offline
     useEffect(() => {
         const interval = setInterval(() => {
             setUsers(prev =>
@@ -171,7 +183,6 @@ export default function Salons() {
         return () => clearInterval(interval);
     }, [userId]);
 
-    // Couleur avatar
     const getColorFromString = (str) => {
         let hash = 0;
         for (let i = 0; i < str.length; i++) {
@@ -184,34 +195,33 @@ export default function Salons() {
     const confirmAddSalon = async () => {
         if (!newSalonName.trim()) return;
         const newSalon = {name: newSalonName.trim()};
-        const userId = user.user.id;
+        const userIdLocal = user.user.id;
 
         const createdSalon = await createSalon(newSalon, user?.token);
         const newSalownId = createdSalon.data.id;
         console.log("igkms created", createdSalon.data.id);
-        const addMember = await addMemberToSalon(newSalownId, userId, user?.token);
+        const addMember = await addMemberToSalon(newSalownId, userIdLocal, user?.token);
         if (addMember.error) {
             console.log("igkms error adding member to salon:", addMember.error);
             return;
         }
-        setUserSalons(prev => [...prev, createdSalon.data]);
-        setActiveSalonId(createdSalon.data.id);
+
+        // choose to re-fetch authoritative list instead of mutating local array
+        const result = await getSalonsByUser(userId, user.token);
+        setUserSalons(result?.data || []);
+        setActiveSalonId(newSalownId);
         setAddingSalon(false);
         setNewSalonName("");
     };
 
-    // Ajout de membre (sauvegardé dans l'historique)
     const confirmAddMember = async () => {
-        if (!selectedUserId || !activeSalonId) return null;
-        //Ici ont rajoutent les gens à l'api
+        if (!selectedUserId || !activeSalonId) return;
         const addedMember = await addMemberToSalon(activeSalonId, selectedUserId, user.token);
         if (addedMember.error) {
-            //wont EVER happen because the api isn't shitty.
             console.log("igkms: error adding member to salon:", addedMember.error);
             return;
         }
 
-        // Rafraîchir les membres et les utilisateurs disponibles
         const membersResult = await getUserBySalon(activeSalonId, user.token);
         setSalonMembers(membersResult?.data || []);
 
@@ -228,6 +238,28 @@ export default function Salons() {
     useEffect(() => {
         if (!activeSalonId) return;
 
+        let mounted = true;
+        async function fetchSalon() {
+            if (!activeSalonId) {
+                if (mounted) setSalonActif(null);
+                return;
+            }
+            try {
+                const res = await getSalonsById(activeSalonId, user.token);
+                const salon = res?.data ?? res;
+                if (mounted) setSalonActif(salon);
+            } catch (err) {
+                console.error("fetch salon failed", err);
+                if (mounted) setSalonActif(null);
+            }
+        }
+        fetchSalon();
+        return () => { mounted = false; };
+    }, [activeSalonId, user.token]);
+
+
+
+    useEffect(() => {
         async function fetchSalonMembers() {
             if (activeSalonId) {
                 const result = await getUserBySalon(activeSalonId, user.token);
@@ -235,15 +267,16 @@ export default function Salons() {
             }
         }
         fetchSalonMembers();
-    }, [activeSalonId]);
-
-
-    // Utilisateurs disponibles pour l'ajout (ceux qui ne sont pas déjà membres du salon actif)
+    }, [activeSalonId, user.token]);
 
     const [availableUsers, setAvailableUsers] = useState([]);
 
     useEffect(() => {
         async function fetchAvailableUsers() {
+            if (!activeSalonId) {
+                setAvailableUsers([]);
+                return;
+            }
             const result = await getNonMembersBySalon(activeSalonId, user.token);
             setAvailableUsers(result?.data || []);
 
@@ -276,11 +309,58 @@ export default function Salons() {
                 }
             })();
         }
-        //just called to be called so the caller is called and is initated
         fetchAvailableUsers();
     }, [activeSalonId, user.token]);
 
-    const salonActif = getSalonsById(activeSalonId, user.token);
+
+    const joinSalon = async (salonId) => {
+        if (!salonId) return;
+        console.log("joinSalon called for", salonId);
+        const added = await addMemberToSalon(salonId, userId, user.token);
+        if (added?.error) {
+            console.error("error adding member to salon:", added.error);
+            return;
+        }
+
+        // re-fetch authoritative lists from API
+        const [userRes, pubs] = await Promise.all([
+            getSalonsByUser(userId, user.token),
+            getSalonsPublicsNotMember(userId, user.token)
+        ]);
+
+        setUserSalons(userRes?.data || []);
+        setSalonsPublics(pubs?.data || []);
+
+        setActiveSalonId(salonId);
+    };
+
+    // function pour leave un salon
+    const leaveSalon = async (salonId) => {
+        if (!salonId) return;
+        try {
+            const res = await removeMemberFromSalon(salonId, userId, user.token);
+            if (res?.error) {
+                console.error("error leaving salon:", res.error);
+                return;
+            }
+
+            // re-fetch authoritative lists
+            const [userRes, pubs] = await Promise.all([
+                getSalonsByUser(userId, user.token),
+                getSalonsPublicsNotMember(userId, user.token)
+            ]);
+
+            setUserSalons(userRes?.data || []);
+            setSalonsPublics(pubs?.data || []);
+
+            // if we left the active salon, pick another or clear
+            if (salonId === activeSalonId) {
+                setActiveSalonId(userRes?.data?.[0]?.id || "");
+            }
+        } catch (err) {
+            console.error("leaveSalon failed:", err);
+        }
+    };
 
     const handleCreateDm = async (otherUser) => {
         const ok = window.confirm(`Créer un DM avec ${otherUser.name} ?`);
@@ -314,11 +394,13 @@ export default function Salons() {
                     newSalonName={newSalonName}
                     setNewSalonName={setNewSalonName}
                     confirmAddSalon={confirmAddSalon}
+                    salonsPublics={salonsPublics}
+                    joinSalon={joinSalon}
                     t={t}
                 />
             </aside>
             <main>
-                <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t}/>
+                <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t} leaveSalon={leaveSalon}/>
                 <SalonMembers salonMembers={salonMembers} t={t} currentUserId={userId}
                               onStartDm={handleCreateDm}/>
                 <SalonsMessages messages={(messagesBySalon[activeSalonId] || []).map(m => ({

@@ -48,6 +48,7 @@ export default function Auth({onLogin}) {
                     });
 
                     setUser(tokenRes.data);
+                    console.log(tokenRes);
 
                     const userData = tokenRes.data.user;
                     i18n.changeLanguage(userData.language || 'fr');
