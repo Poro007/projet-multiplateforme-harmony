@@ -1,6 +1,4 @@
 import {useState, useEffect, useRef, useMemo} from "react";
-
-import {useState, useEffect, useRef} from "react";
 import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
 import {useTranslation} from "react-i18next";
 import SalonList from "./Salons/SalonList.jsx";
@@ -10,11 +8,9 @@ import ChatInput from "./Shared/ChatInput.jsx";
 import SalonsMessages from "./Salons/SalonsMessages.jsx";
 import {
     addMemberToSalon, createDm, createMessage,
-    createSalon, getDmsById, getMessageBySalonId,
+    createSalon, getMessageBySalonId,
     getNonMembersBySalon,
     getSalonsById,
-    getSalonsByUser, getUserById,
-    getUserBySalon
     getSalonsByUser,
     getUserBySalon,
     getSalonsPublicsNotMember, removeMemberFromSalon

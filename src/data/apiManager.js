@@ -242,7 +242,7 @@ export async function createDm(ids) {
 
 }
 
- * retourne les salons publics dont l'utilisateur n'est pas membre
+ /** retourne les salons publics dont l'utilisateur n'est pas membre
  * @param userId - id de l'utilisateur
  * @param token - token d'authentification
  * @returns {Promise<axios.AxiosResponse<any>>}
