@@ -28,5 +28,6 @@
   "menuAdmin": "Menu Admin",
   "users": "Utilisateurs",
   "delete": "Supprimer",
-  "message": "Messages"
+  "message": "Messages",
+  "demarrerDmAvec": "Démarrer un DM avec "
 }

@@ -28,5 +28,6 @@
   "menuAdmin": "Admin Menu",
   "users": "Users",
   "delete": "Delete",
-  "message": "Messages"
+  "message": "Messages",
+  "demarrerDmAvec": "Start a new convo with"
 }

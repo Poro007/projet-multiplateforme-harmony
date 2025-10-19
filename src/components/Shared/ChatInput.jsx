@@ -10,7 +10,7 @@ export default function ChatInput({ text, setText, sendMessage, placeholder, t }
                 onKeyDown={e => e.key === "Enter" && sendMessage(text)}
                 placeholder={placeholder}
             />
-            <button onClick={() => sendMessage(text)} style={{ marginLeft: "0.5rem" }}>
+            <button onClick={() => {sendMessage(text); setText("");}} style={{ marginLeft: "0.5rem" }}>
                 {t('send')}
             </button>
         </div>

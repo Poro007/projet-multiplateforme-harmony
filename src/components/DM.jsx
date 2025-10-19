@@ -162,6 +162,7 @@ export default function Messenger() {
         // message client
         await createMessage({
             dm_id: dmId,
+            salon_id: null,
             user_id: currentUserId,
             contenu: msgText,
             channel_id: channelId,
@@ -174,6 +175,7 @@ export default function Messenger() {
         // Réponse auto API
         await createMessage({
             dm_id: dmId,
+            salon_id: null,
             user_id: selectedUserId,
             contenu: "Okay Garmin.",
             channel_id: channelId,

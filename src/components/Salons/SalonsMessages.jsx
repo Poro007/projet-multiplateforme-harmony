@@ -13,58 +13,62 @@ function getColorFromString(str) {
 }
 
 export default function SalonsMessages({
-        messages = [],
-        users = [],
-        typingUser,
-        onCreateDm,
-    }) {
+                                           messages = [],
+                                           salonMembers = [],
+                                           typingUser,
+                                       }) {
     const messagesEndRef = useRef(null);
-
-    useEffect(() => {
-        if (messagesEndRef.current) {
-            messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-        }
-    }, [messages]);
-
-    const findUser = (id) => users.find(u => u.id === id);
 
     return (
         <>
             <div style={{ flex: 1, padding: "1rem", overflowY: "auto" }}>
-                {messages.map(m => {
-                    const sender = findUser(m.userId);
+                {(messages || []).map(m => {
+                    const sender = salonMembers.find(u => u.id === m.userId);
                     return (
-                        <div key={m.id} style={{ display: "flex", gap: 12, marginBottom: 12 }}>
-                            {/* avatar ... */}
+                        <div
+                            key={m.id}
+                            style={{
+                                display: "flex",
+                                alignItems: "flex-start",
+                                marginBottom: "1rem",
+                            }}
+                        >
+                            <div
+                                style={{
+                                    width: "40px",
+                                    height: "40px",
+                                    borderRadius: "50%",
+                                    backgroundColor: getColorFromString(sender?.name || ""),
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontWeight: "bold",
+                                    marginRight: "0.75rem",
+                                    flexShrink: 0,
+                                }}
+                            >
+                                {sender?.name?.[0]?.toUpperCase() || "?"}
+                            </div>
                             <div>
-                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    {/* CLIC SUR LE NOM => window.confirm côté parent */}
-                                    <button
-                                        type="button"
-                                        onClick={() => sender && onCreateDm?.(sender)}
-                                        style={{
-                                            background: "none",
-                                            border: "none",
-                                            padding: 0,
-                                            margin: 0,
-                                            cursor: "pointer",
-                                            color: "#0a66c2",
-                                            fontWeight: 600,
-                                        }}
-                                        title={`Créer un DM avec ${sender?.name ?? "?"}`}
-                                    >
-                                        {sender?.name ?? "?"}
-                                    </button>
-
-                                    <span style={{ fontSize: 12, color: "#888" }}>{m.date}</span>
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        gap: "0.5rem",
+                                        alignItems: "center",
+                                    }}
+                                >
+                                    <strong>{sender?.name || "?"}</strong>
+                                    <span style={{ fontSize: "0.75rem", color: "gray" }}>
+                                        {m.date}
+                                    </span>
                                 </div>
                                 <div>{m.content}</div>
                             </div>
                         </div>
                     );
                 })}
+                <div ref={messagesEndRef} />
             </div>
-
             {typingUser && (
                 <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
                     {users.find(u => u.id === typingUser)?.name || "Quelqu’un"} est en train d’écrire...
