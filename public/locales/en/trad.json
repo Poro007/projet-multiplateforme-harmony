@@ -37,5 +37,6 @@
   "confirmMakePrivate": "Are you sure you want to make this channel private?",
   "confirmMakePublic": "Are you sure you want to make this channel public?",
   "leave": "Leave Channel",
-  "confirmLeave": "Are you sure you want to leave this channel?"
+  "confirmLeave": "Are you sure you want to leave this channel?",
+  "CreerDmWindow": "Start a convo with "
 }

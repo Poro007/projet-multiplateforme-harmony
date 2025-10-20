@@ -37,5 +37,6 @@
   "confirmMakePrivate": "Êtes-vous sûr de vouloir rendre ce salon privé ?",
   "confirmMakePublic": "Êtes-vous sûr de vouloir rendre ce salon public ?",
   "leave": "Quitter le salon",
-  "confirmLeave": "Êtes-vous sûr de vouloir quitter ce salon ?"
+  "confirmLeave": "Êtes-vous sûr de vouloir quitter ce salon ?",
+  "CreerDmWindow": "Créer un DM avec "
 }

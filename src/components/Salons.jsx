@@ -1,5 +1,4 @@
 import {useState, useEffect, useRef, useMemo} from "react";
-import {getHistorique, addToHistorique, getUserInfo, getUsers} from "../data/historiqueManager.js";
 import {useTranslation} from "react-i18next";
 import SalonList from "./Salons/SalonList.jsx";
 import SalonHeader from "./Salons/SalonHeader.jsx";
@@ -23,7 +22,6 @@ import {useChannel} from "../data/useDmChannel.js";
  * Composant principal de gestion des salons de discussion.
  */
 export default function Salons() {
-    const currentUser = getUserInfo();
     const {t} = useTranslation();
     const [userSalons, setUserSalons] = useState([]);
 
@@ -32,16 +30,12 @@ export default function Salons() {
 
     const {user} = useContext(UserContext);
     const userId = user.user.id;
+    const currentUser = user.user;
 
-    const [users, setUsers] = useState(() =>
-        getUsers().map(u => ({...u, online: true}))
-    );
+    const [users, setUsers] = useState([]);
 
-    const [salons ,setSalons] = useState([]);
     const [messagesBySalon, setMessagesBySalon] = useState({});
-
     const [salonActif, setSalonActif] = useState(null);
-
 
     const [activeSalonId, setActiveSalonId] = useState("");
     const [typingUser, setTypingUser] = useState(null);
@@ -52,7 +46,6 @@ export default function Salons() {
     const [selectedUserId, setSelectedUserId] = useState("");
 
     const messagesEndRef = useRef(null);
-
 
     // Logique ws
 
@@ -96,44 +89,6 @@ export default function Salons() {
             return next;
         });
     }, [".message.sent"]);
-
-    const [reloadHistorique ,setReloadHistorique] = useState(0);
-
-    useEffect(() => {
-        const historique = getHistorique();
-        let salonsFromHistory = [];
-        let messagesFromHistory = {};
-        let addMembersFromHistory = [];
-
-        historique.forEach(entry => {
-            if (entry.type === "salon") {
-                if (!salonsFromHistory.find(s => s.id === entry.id)) {
-                    salonsFromHistory.push({
-                        id: entry.id,
-                        name: entry.name,
-                        members: entry.members,
-                    });
-                }
-            } else if (entry.type === "add_member") {
-                addMembersFromHistory.push(entry);
-            } else if (entry.salonId) {
-                messagesFromHistory[entry.salonId] = messagesFromHistory[entry.salonId] || [];
-                if (!messagesFromHistory[entry.salonId].some(msg => msg.id === entry.id)) {
-                    messagesFromHistory[entry.salonId].push(entry);
-                }
-            }
-        });
-
-        addMembersFromHistory.forEach(add => {
-            let idx = salonsFromHistory.findIndex(s => s.id === add.salonId);
-            if (idx !== -1 && !salonsFromHistory[idx].members.includes(add.userId)) {
-                salonsFromHistory[idx].members = [...salonsFromHistory[idx].members, add.userId];
-            }
-        });
-
-        setSalons(salonsFromHistory);
-        setMessagesBySalon(messagesFromHistory);
-    }, []); // keep once
 
     // get tout les salons de l'utilisateur connecté
     useEffect(() => {
@@ -359,7 +314,7 @@ export default function Salons() {
     };
 
     const handleCreateDm = async (otherUser) => {
-        const ok = window.confirm(`Créer un DM avec ${otherUser.name} ?`);
+        const ok = window.confirm(t("CreerDmWindow") + otherUser.name + " ?");
         if (!ok) return;
 
         const res = await createDm({ user_id1: userId, user_id2: otherUser.id });
