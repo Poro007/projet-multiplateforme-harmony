@@ -172,14 +172,22 @@ export default function Messenger() {
         setText("");
         setTypingUser(selectedUserId);
 
+        const autoMessage = "Okay Garmin";
         // Réponse auto API
         await createMessage({
             dm_id: dmId,
             salon_id: null,
             user_id: selectedUserId,
-            contenu: "Okay Garmin.",
+            contenu: autoMessage,
             channel_id: channelId,
         });
+
+        if(Notification.permission === "granted" && document.hidden) {
+            new Notification(selectedUserId.name, {
+                body: autoMessage,
+                icon: "harmony.png",
+            });
+        }
 
         console.info("[API] message créé");
 
