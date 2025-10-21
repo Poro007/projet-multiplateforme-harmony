@@ -51,7 +51,7 @@ export default function SalonMembers({ salonMembers, t, onStartDm, currentUserId
                     display: "inline-block",
                 }}
             />
-                        <span style={{ fontSize: ".95rem" }}>
+                        <span style={{ fontSize: ".95rem", color: "black" }}>
               {isSelf ? t("vous") : m.name}
             </span>
                     </button>

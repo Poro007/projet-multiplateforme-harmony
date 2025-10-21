@@ -180,55 +180,69 @@ export function getMessages(token) {
     })
         .then((response) => response.data);
 }
+
 /**
- * Crée un message privé côté API (DB) et déclenche le broadcast WS.
- * - dm_id: number|null (si null, le serveur crée/trouve le DM via to_user_id)
- * - user_id: expéditeur
- * - to_user_id: destinataire
- * - contenu: texte
+ * Creer un message.
+ * @param message
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function createMessage(message) {
-    return axios.post(`${apiBaseUrl}/messages`, message)
+export async function createMessage(message, token) {
+    return axios.post(`${apiBaseUrl}/messages`, message, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
 /**
  * retourne les dms selon le id du user
  * @param userId
+ * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getDmsById(userId) {
-    return axios.get(`${apiBaseUrl}/dms/user/${userId}`)
+export async function getDmsById(userId, token) {
+    return axios.get(`${apiBaseUrl}/dms/user/${userId}`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
 /**
  * retourne les dms selon le id du user
  * @param userId
+ * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getOtherUserByDmId(userId) {
-    return axios.get(`${apiBaseUrl}/dms/user/${userId}/other`)
+export async function getOtherUserByDmId(userId, token) {
+    return axios.get(`${apiBaseUrl}/dms/user/${userId}/other`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
 /**
  * retourne les dms selon le id du user
  * @param dmId
+ * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getMessageByDmId(dmId) {
-    return axios.get(`${apiBaseUrl}/messages/${dmId}/message`)
+export async function getMessageByDmId(dmId, token) {
+    return axios.get(`${apiBaseUrl}/messages/${dmId}/message`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
 /**
  * retourne les messages selon le id du salon
  * @param salonId
+ * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getMessageBySalonId(salonId) {
-    return axios.get(`${apiBaseUrl}/messages/${salonId}/salon/message`)
+export async function getMessageBySalonId(salonId, token) {
+    return axios.get(`${apiBaseUrl}/messages/${salonId}/salon/message`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
@@ -236,8 +250,10 @@ export async function getMessageBySalonId(salonId) {
  * Crée un DM entre userId1 et userId2 s'il n'existe pas.
  * Retour: { already: boolean, dm: { id, user_id1, user_id2 } }
  */
-export async function createDm(ids) {
-    return axios.post(`${apiBaseUrl}/dms`, ids)
+export async function createDm(ids, token) {
+    return axios.post(`${apiBaseUrl}/dms`, ids, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 
 }

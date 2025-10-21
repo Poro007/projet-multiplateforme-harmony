@@ -27,14 +27,14 @@ export default function Messenger() {
 
         (async () => {
             try {
-                const rawDms = await getDmsById(currentUserId);
+                const rawDms = await getDmsById(currentUserId, user.token);
                 const dms = toArray(rawDms);
-                const dataUsers = await getOtherUserByDmId(currentUserId);
+                const dataUsers = await getOtherUserByDmId(currentUserId, user.token);
                 setUsers(toArray(dataUsers))
 
                 const convs = await Promise.all(
                     dms.map(async (dm) => {
-                        const rawMsgs = await getMessageByDmId(dm.id);   // GET /messages/{dmId}/message
+                        const rawMsgs = await getMessageByDmId(dm.id, user.token);   // GET /messages/{dmId}/message
                         const msgs = toArray(rawMsgs);
                         return {
                             id: dm.id,
@@ -158,7 +158,6 @@ export default function Messenger() {
         if (!msgText.trim() || !selectedUserId) return;
 
         const dmId = getDmId(currentUserId, selectedUserId);
-
         // message client
         await createMessage({
             dm_id: dmId,
@@ -166,7 +165,7 @@ export default function Messenger() {
             user_id: currentUserId,
             contenu: msgText,
             channel_id: channelId,
-        });
+        }, user.token);
         console.info("[Client] message créé");
 
         setText("");
@@ -180,8 +179,7 @@ export default function Messenger() {
             user_id: selectedUserId,
             contenu: autoMessage,
             channel_id: channelId,
-        });
-
+        }, user.token);
         if(Notification.permission === "granted" && document.hidden) {
             new Notification(selectedUserId.name, {
                 body: autoMessage,

@@ -234,7 +234,7 @@ export default function Salons() {
             // GET Messages salon
             await (async () => {
                 try {
-                    const res = await getMessageBySalonId(activeSalonId);
+                    const res = await getMessageBySalonId(activeSalonId, user.token);
                     const arr = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
 
 
@@ -317,7 +317,7 @@ export default function Salons() {
         const ok = window.confirm(t("CreerDmWindow") + otherUser.name + " ?");
         if (!ok) return;
 
-        const res = await createDm({ user_id1: userId, user_id2: otherUser.id });
+        const res = await createDm({ user_id1: userId, user_id2: otherUser.id }, user.token);
         console.log(res)
     };
 
@@ -328,7 +328,7 @@ export default function Salons() {
             user_id: userId,
             contenu: text,
             channel_id: activeSalonId,
-        });
+        }, user.token);
         console.info("[Client] message créé");
     };
 
