@@ -41,15 +41,15 @@ on doit passer par le dev tool pour simuler une perte de connexion. Dans d'autre
 Changer de compte permet de voir qu'il y a bien une persistance des données.
 
 ## LIMITATIONS ET AMÉLIORATIONS FUTURES
-- L'application contient des bugs, elle est aussi très limité en termes de fonctionnalité.
-- Restera a faire la partie des salons fonctionnele par l'api. les réponse api sont aussi très lente.
+- L'application pourrait être plus belle, mais elle répond aux besoins de base.
+- très lente par rapport à la verion mobile.
 - Il n'y a pas de build pour le moment. 
 
 ### Améliorations Futures
-- Le code doit être plus clean. Les scripts pour les salons et les messages privés ont beaucoup de lignes. Il y aura 
-du découpage à faire pour les rendre plus facilement lisibles.
 - l'interface est très basique, il y a moyen de faire beaucoup mieux. plus de css, d'animation, etc.
 - Les builds doivent être faits pour le prochain contrôle. 
+- ajouter des fonctionnalités comme l'appel audio/vidéo.
+- optimiser les performances de l'application.
 
 #### Auteurs
 - Eddi Rousseau
