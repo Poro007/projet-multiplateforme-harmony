@@ -3,6 +3,11 @@ import { useTranslation } from "react-i18next";
 import { getMessages, getSalons, getUsers } from "../data/apiManager.js";
 import { UserContext } from "./contexts/UserContext.js";
 
+/**
+ * Composant du panneau d'administration pour gérer les utilisateurs, salons et messages.
+ * @returns {React.JSX.Element} - Le composant AdminPanel.
+ * @constructor
+ */
 export default function AdminPanel() {
     const { t } = useTranslation();
     const { user } = useContext(UserContext);

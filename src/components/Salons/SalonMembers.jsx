@@ -1,5 +1,14 @@
 import React from "react";
 
+/**
+ * Composant affichant les membres d'un salon de discussion.
+ * @param salonMembers - liste des membres du salon
+ * @param t - fonction de traduction
+ * @param onStartDm - fonction pour démarrer une conversation privée avec un membre
+ * @param currentUserId - id de l'utilisateur courant
+ * @returns {React.JSX.Element}
+ * @constructor
+ */
 export default function SalonMembers({ salonMembers, t, onStartDm, currentUserId }) {
     return (
         <div

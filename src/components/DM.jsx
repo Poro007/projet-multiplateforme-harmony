@@ -4,6 +4,11 @@ import { useChannel } from "../data/useDmChannel";
 import {createMessage, getMessageByDmId, getDmsById, getOtherUserByDmId} from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 
+/**
+ * Composant Messenger pour la gestion des messages directs entre utilisateurs.
+ * @returns {JSX.Element}
+ * @constructor
+ */
 export default function Messenger() {
     const {t} = useTranslation();
 
@@ -181,10 +186,13 @@ export default function Messenger() {
             channel_id: channelId,
         }, user.token);
         if(Notification.permission === "granted" && document.hidden) {
-            new Notification(selectedUserId.name, {
-                body: autoMessage,
-                icon: "harmony.png",
-            });
+            // envoyer notification si l'utilisateur a activé les notifications
+            if (user.user.get_notifications === true) {
+                new Notification(selectedUserId.name, {
+                    body: autoMessage,
+                    icon: "harmony.png",
+                });
+            }
         }
 
         console.info("[API] message créé");

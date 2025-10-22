@@ -5,20 +5,56 @@
  * @returns {JSX.Element}
  * @constructor
  */
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import { Navbar, Nav, Container } from 'react-bootstrap';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from './contexts/ThemeContext.jsx';
-import {setDarkModePreference, setLanguagePreference} from "../data/apiManager.js";
+import {setDarkModePreference, setLanguagePreference, setNotificationPreference} from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
 
+/**
+ * Composant de la barre de navigation principale de l'application.
+ * @param session - Objet de session utilisateur contenant l'état de connexion.
+ * @param onLogout - Fonction callback appelée lors de la déconnexion.
+ * @returns {React.JSX.Element}
+ * @constructor
+ */
 function BarreDeNavigation({ session, onLogout }) {
     const { user } = useContext(UserContext);
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { theme, toggleTheme } = useTheme();
+
+
+    const [notificationsEnabled, setNotificationsEnabled] = useState(user?.user?.get_notifications ?? false);
+
+    useEffect(() => {
+        setNotificationsEnabled(user?.user?.get_notifications ?? false);
+    }, [user]);
+
+    const handleNotif = async () => {
+        // devrait pas arriver
+        if (!user) return;
+
+        const newPref = !notificationsEnabled;
+        setNotificationsEnabled(newPref);
+
+        try {
+            await setNotificationPreference(user.user.id, newPref, user.token);
+            console.log("Préférence de notification mise à jour avec succès.");
+
+        }
+        catch (error) {
+            console.error("Erreur lors de la mise à jour des notifications :", error);
+
+            // Rollback de l'état en cas d'erreur
+            setNotificationsEnabled(prev => !prev);
+        }
+
+
+    }
 
     const changeLanguage = (lng) => {
         i18n.changeLanguage(lng);
@@ -61,6 +97,15 @@ function BarreDeNavigation({ session, onLogout }) {
                     <button className={`${theme}`} onClick={() => changeLanguage('fr')}>fr</button>
                     <button className={`${theme}`} onClick={() => changeLanguage('en')}>en</button>
                     <button className={`${theme}`} onClick={handleThemeToggle}>Mode</button>
+                    <button
+                        className={`${theme}`}
+                        onClick={handleNotif}
+                        aria-pressed={notificationsEnabled}
+                    >
+                        {notificationsEnabled ? t('notifications_on') : t('notifications_off')}
+                    </button>
+
+
                 </Nav>
             </Container>
         </Navbar>

@@ -1,5 +1,22 @@
 import React from "react";
 
+
+/**
+ * Composant affichant la liste des salons de l'utilisateur et les salons publics.
+ * @param userSalons - Liste des salons de l'utilisateur
+ * @param activeSalonId - ID du salon actif
+ * @param setActiveSalonId - Fonction pour définir le salon actif
+ * @param addingSalon - Booléen indiquant si on est en train d'ajouter un salon
+ * @param setAddingSalon - Fonction pour définir l'état d'ajout de salon
+ * @param newSalonName - Nom du nouveau salon
+ * @param setNewSalonName - Fonction pour définir le nom du nouveau salon
+ * @param confirmAddSalon - Fonction pour confirmer l'ajout du salon
+ * @param salonsPublics - Liste des salons publics
+ * @param joinSalon - Fonction pour rejoindre un salon public
+ * @param t - Fonction de traduction
+ * @returns {React.JSX.Element}
+ * @constructor
+ */
 export default function SalonList({
                                       userSalons,
                                       activeSalonId,
