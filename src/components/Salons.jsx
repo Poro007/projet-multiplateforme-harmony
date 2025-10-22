@@ -19,7 +19,9 @@ import {UserContext} from "./contexts/UserContext.js";
 import {useChannel} from "../data/useDmChannel.js";
 
 /**
- * Composant principal de gestion des salons de discussion.
+ * Composant principal pour la gestion des salons de discussion.
+ * @returns {JSX.Element}
+ * @constructor
  */
 export default function Salons() {
     const {t} = useTranslation();

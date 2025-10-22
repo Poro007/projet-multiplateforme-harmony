@@ -1,5 +1,10 @@
 import React, { useRef, useEffect } from "react";
 
+/**
+ * Retourne une couleur hexadécimale basée sur une chaîne de caractères donnée.
+ * @param str - chaîne d'entrée
+ * @returns {string}
+ */
 // Exemple de fonction utilitaire pour la couleur d'avatar
 function getColorFromString(str) {
     let hash = 0;

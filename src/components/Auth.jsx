@@ -10,7 +10,7 @@ import {useTheme} from "./contexts/ThemeContext.jsx";
  * Composant de gestion de l'authentification (connexion / création de compte).
  * Si le pseudo n'existe pas, un nouveau compte est créé.
  * Si le pseudo existe, le mot de passe est vérifié.
- * @param onLogin
+ * @param onLogin - Fonction callback appelée lors d'une connexion réussie.
  * @returns {JSX.Element}
  * @constructor
  */

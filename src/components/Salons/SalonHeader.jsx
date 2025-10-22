@@ -1,5 +1,15 @@
 import React from "react";
 
+/**
+ * Composant affichant l'en-tête du salon actif avec son nom, le nombre de membres et un bouton pour quitter le salon.
+ * @param salonActif - objet salon actif
+ * @param uactif - objet ou id du salon actif
+ * @param userId - id de l'utilisateur actif
+ * @param t - fonction de traduction
+ * @param leaveSalon - fonction pour quitter le salon
+ * @returns {React.JSX.Element}
+ * @constructor
+ */
 export default function SalonHeader({ salonActif, uactif, userId, t, leaveSalon }) {
     // support both `salonActif` (object) and `uactif` (object or id)
     const salon =

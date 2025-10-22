@@ -169,6 +169,20 @@ export function setLanguagePreference(userId, thislanguage, token) {
 }
 
 /**
+ * set la préférence de notification d'un user
+ * @param userId - id du user
+ * @param notifPref - préférence de notification (true/false)
+ * @param token - token d'authentification
+ * @returns {Promise<void>}
+ */
+export function setNotificationPreference(userId, notifPref, token) {
+    return axios.patch(`${apiBaseUrl}/user/${userId}`, {get_notifications : notifPref}, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => console.log(response.data));
+}
+
+/**
  * get tous les messages
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
@@ -272,6 +286,13 @@ export async function getSalonsPublicsNotMember(userId, token) {
         .then((response) => response.data);
 }
 
+/**
+ * supprime un membre d'un salon
+ * @param salon_id - id du salon
+ * @param user_id - id de l'utilisateur
+ * @param token - token d'authentification
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
 export async function removeMemberFromSalon(salon_id, user_id, token) {
     return axios.delete(`${apiBaseUrl}/salons_members/${salon_id}/members/${user_id}`, {
         headers: {
@@ -280,3 +301,4 @@ export async function removeMemberFromSalon(salon_id, user_id, token) {
     })
         .then((response) => response.data);
 }
+
