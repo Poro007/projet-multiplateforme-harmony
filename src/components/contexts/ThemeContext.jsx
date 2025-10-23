@@ -2,6 +2,12 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const ThemeContext = createContext();
 
+/**
+ * Composant fournisseur de contexte pour le thème (clair/sombre).
+ * @param children - Les composants enfants qui consommeront le contexte.
+ * @returns {React.JSX.Element}
+ * @constructor
+ */
 export const ThemeProvider = ({ children }) => {
     const [theme, setTheme] = useState('light');
 

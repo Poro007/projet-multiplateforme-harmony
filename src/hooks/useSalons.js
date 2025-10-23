@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { getHistorique } from "../data/historiqueManager.js";
 
+/**
+ * Hook personnalisé pour gérer les salons de discussion et leurs messages associés.
+ * @param userId
+ * @returns {{salons: *[], messagesBySalon: {}, setSalons: (value: (((prevState: *[]) => *[]) | *[])) => void, setMessagesBySalon: (value: (((prevState: {}) => {}) | {})) => void}}
+ */
 export function useSalons(userId) {
     const [salons, setSalons] = useState([]);
     const [messagesBySalon, setMessagesBySalon] = useState({});

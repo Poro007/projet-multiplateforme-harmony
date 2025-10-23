@@ -169,6 +169,20 @@ export function setLanguagePreference(userId, thislanguage, token) {
 }
 
 /**
+ * set la préférence de notification d'un user
+ * @param userId - id du user
+ * @param notifPref - préférence de notification (true/false)
+ * @param token - token d'authentification
+ * @returns {Promise<void>}
+ */
+export function setNotificationPreference(userId, notifPref, token) {
+    return axios.patch(`${apiBaseUrl}/user/${userId}`, {get_notifications : notifPref}, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => console.log(response.data));
+}
+
+/**
  * get tous les messages
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
@@ -180,46 +194,111 @@ export function getMessages(token) {
     })
         .then((response) => response.data);
 }
+
 /**
- * Crée un message privé côté API (DB) et déclenche le broadcast WS.
- * - dm_id: number|null (si null, le serveur crée/trouve le DM via to_user_id)
- * - user_id: expéditeur
- * - to_user_id: destinataire
- * - contenu: texte
+ * Creer un message.
+ * @param message
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function createMessage(message) {
-    return axios.post(`${apiBaseUrl}/messages`, message)
+export async function createMessage(message, token) {
+    return axios.post(`${apiBaseUrl}/messages`, message, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
 /**
  * retourne les dms selon le id du user
  * @param userId
+ * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getDmsById(userId) {
-    return axios.get(`${apiBaseUrl}/dms/user/${userId}`)
+export async function getDmsById(userId, token) {
+    return axios.get(`${apiBaseUrl}/dms/user/${userId}`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
 /**
  * retourne les dms selon le id du user
  * @param userId
+ * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getOtherUserByDmId(userId) {
-    return axios.get(`${apiBaseUrl}/dms/user/${userId}/other`)
+export async function getOtherUserByDmId(userId, token) {
+    return axios.get(`${apiBaseUrl}/dms/user/${userId}/other`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
 /**
  * retourne les dms selon le id du user
  * @param dmId
+ * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getMessageByDmId(dmId) {
-    return axios.get(`${apiBaseUrl}/messages/${dmId}/message`)
+export async function getMessageByDmId(dmId, token) {
+    return axios.get(`${apiBaseUrl}/messages/${dmId}/message`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
         .then((response) => response.data);
 }
 
+/**
+ * retourne les messages selon le id du salon
+ * @param salonId
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getMessageBySalonId(salonId, token) {
+    return axios.get(`${apiBaseUrl}/messages/${salonId}/salon/message`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * Crée un DM entre userId1 et userId2 s'il n'existe pas.
+ * Retour: { already: boolean, dm: { id, user_id1, user_id2 } }
+ */
+export async function createDm(ids, token) {
+    return axios.post(`${apiBaseUrl}/dms`, ids, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+
+}
+
+ /** retourne les salons publics dont l'utilisateur n'est pas membre
+ * @param userId - id de l'utilisateur
+ * @param token - token d'authentification
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getSalonsPublicsNotMember(userId, token) {
+    return axios.get(`${apiBaseUrl}/salons_members/public/notMembers/${userId}`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * supprime un membre d'un salon
+ * @param salon_id - id du salon
+ * @param user_id - id de l'utilisateur
+ * @param token - token d'authentification
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function removeMemberFromSalon(salon_id, user_id, token) {
+    return axios.delete(`${apiBaseUrl}/salons_members/${salon_id}/members/${user_id}`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
+        .then((response) => response.data);
+}
 
