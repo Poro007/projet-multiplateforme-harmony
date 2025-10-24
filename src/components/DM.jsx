@@ -193,30 +193,16 @@ export default function Messenger() {
         console.info("[Client] message créé");
 
         setText("");
-        setTypingUser(selectedUserId);
 
-        const autoMessage = "Okay Garmin";
-        // Réponse auto API
-        await createMessage({
-            dm_id: dmId,
-            salon_id: null,
-            user_id: selectedUserId,
-            contenu: autoMessage,
-            channel_id: channelId,
-        }, user.token);
         if(Notification.permission === "granted" && document.hidden) {
             // envoyer notification si l'utilisateur a activé les notifications
             if (user.user.get_notifications === true) {
                 new Notification(selectedUserId.name, {
-                    body: autoMessage,
+                    body: "autoMessage",
                     icon: "harmony.png",
                 });
             }
         }
-
-        console.info("[API] message créé");
-
-        setTypingUser(currentUserId);
     };
 
     // Liste contacts et dernier message

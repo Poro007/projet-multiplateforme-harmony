@@ -41,6 +41,7 @@ export default function AdminPanel() {
     const loadMessages = async () => {
         try {
             const response = await getMessages(token);
+            console.log(response.data);
             setMessages(response.data);
             setActiveSection("messages");
         } catch (error) {
@@ -204,7 +205,7 @@ export default function AdminPanel() {
                                 >
                                     <div className="flex items-center gap-2">
                                         <span className="w-2 h-2 bg-gray-700 rounded-full"></span>
-                                        <span>{message.name}</span>
+                                        <span>{message.contenu}</span>
                                     </div>
                                     <button
                                         onClick={() => deleteMessage(message.id)}

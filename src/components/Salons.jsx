@@ -102,7 +102,7 @@ export default function Salons() {
         fetchSalons();
     }, [userId, user.token]); // fixed: add deps
 
-    // fixed: add dependency array to avoid running every render (was causing re-renders)
+    // get salons publics non membres
     useEffect(() => {
         async function fetchPublicSalons() {
             const result = await getSalonsPublicsNotMember(userId, user.token);
@@ -113,9 +113,9 @@ export default function Salons() {
         fetchPublicSalons();
     }, [userId, user.token]); // fixed deps
 
-    // Salon actif par défaut: use userSalons (was using `salons` mistakenly)
+
     useEffect(() => {
-        // if the current active salon is not in the user's list, pick the first available
+        // Si le salon actif n'est plus dans la liste des salons de l'utilisateur, en choisir un autre
         if (!userSalons.find(s => s.id === activeSalonId)) {
             setActiveSalonId(userSalons[0]?.id || "");
         }
@@ -159,7 +159,7 @@ export default function Salons() {
             return;
         }
 
-        // choose to re-fetch authoritative list instead of mutating local array
+        // refaire une fetch
         const result = await getSalonsByUser(userId, user.token);
         setUserSalons(result?.data || []);
         setActiveSalonId(newSalownId);
@@ -275,7 +275,7 @@ export default function Salons() {
             return;
         }
 
-        // re-fetch authoritative lists from API
+        // on re-fetch les listes
         const [userRes, pubs] = await Promise.all([
             getSalonsByUser(userId, user.token),
             getSalonsPublicsNotMember(userId, user.token)
@@ -306,7 +306,7 @@ export default function Salons() {
             setUserSalons(userRes?.data || []);
             setSalonsPublics(pubs?.data || []);
 
-            // if we left the active salon, pick another or clear
+            // Choisi un autre salon si l'utilisateur a quitté le salon actif
             if (salonId === activeSalonId) {
                 setActiveSalonId(userRes?.data?.[0]?.id || "");
             }
