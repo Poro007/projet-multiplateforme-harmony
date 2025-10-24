@@ -302,3 +302,20 @@ export async function removeMemberFromSalon(salon_id, user_id, token) {
         .then((response) => response.data);
 }
 
+/**
+ * retourne le DM entre deux utilisateurs s'il existe
+ * @param user_id1 - id du user 1
+ * @param user_id2 - id du user 2
+ * @param token - token d'authentification
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+
+export async function getDmEntreUsers (user_id1, user_id2, token) {
+    return axios.get(`${apiBaseUrl}/dms/entre/${user_id1}/${user_id2}`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
+        .then((response) => response.data);
+}
+

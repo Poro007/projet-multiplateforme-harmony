@@ -1,7 +1,7 @@
 import {useState, useEffect, useRef, useMemo, useContext} from "react";
 import {useTranslation} from "react-i18next";
 import { useChannel } from "../data/useDmChannel";
-import {createMessage, getMessageByDmId, getDmsById, getOtherUserByDmId} from "../data/apiManager";
+import {createMessage, getMessageByDmId, getDmsById, getOtherUserByDmId, getDmEntreUsers} from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 
 /**
@@ -98,13 +98,32 @@ export default function Messenger() {
         );
     }, [dmConversations, currentUserId, selectedUserId]);
 
-    // Channel id ex. 13
-    const channelId = currentUserId + "" + selectedUserId
+    // Channel id
+    const [channelId, setChannelId] = useState(null);
 
-    // Nom du channel ex. dm.13
-    const channelName = useMemo(() => {
-        if (!currentUserId || !selectedUserId) return null;
-        return `dm.${String(currentUserId)}${String(selectedUserId)}`;
+    const [channelName, setChannelName] = useState(null);
+
+    useEffect(() => {
+        const fetchChannelName = async () => {
+            if (!currentUserId || !selectedUserId) return;
+
+            try {
+                const dmid = await getDmEntreUsers(currentUserId, selectedUserId, user.token);
+                console.log("mon return de mon id", dmid);
+                if (dmid) {
+                    setChannelName(`dm.${dmid.data.id}`);
+                    setChannelId(dmid.data.id);
+                } else {
+                    setChannelName(null);
+                    setChannelId(null);
+                }
+            } catch (error) {
+                console.error("Error fetching DM ID:", error);
+                setChannelName(null);
+            }
+        };
+
+        fetchChannelName();
     }, [currentUserId, selectedUserId]);
 
     // abonnement au channel
