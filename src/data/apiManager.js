@@ -202,6 +202,7 @@ export function getMessages(token) {
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
 export async function createMessage(message, token) {
+    console.log(message)
     return axios.post(`${apiBaseUrl}/messages`, message, {
         headers: {Authorization: `Bearer ${token}`}
     })

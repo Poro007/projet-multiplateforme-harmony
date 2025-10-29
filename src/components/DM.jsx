@@ -98,33 +98,20 @@ export default function Messenger() {
         );
     }, [dmConversations, currentUserId, selectedUserId]);
 
-    // Channel id
-    const [channelId, setChannelId] = useState(null);
+    // Avoir le bon dmId
+    const getDmId = (userId, otherUserId) => {
+        const dm = dmConversations.find(
+            d =>
+                (d.userId1 === userId && d.userId2 === otherUserId) ||
+                (d.userId1 === otherUserId && d.userId2 === userId)
+        );
+        return dm?.dm_id ?? null;
+    };
 
-    const [channelName, setChannelName] = useState(null);
+    const channelId = getDmId(currentUserId, selectedUserId);
 
-    useEffect(() => {
-        const fetchChannelName = async () => {
-            if (!currentUserId || !selectedUserId) return;
-
-            try {
-                const dmid = await getDmEntreUsers(currentUserId, selectedUserId, user.token);
-                console.log("mon return de mon id", dmid);
-                if (dmid) {
-                    setChannelName(`dm.${dmid.data.id}`);
-                    setChannelId(dmid.data.id);
-                } else {
-                    setChannelName(null);
-                    setChannelId(null);
-                }
-            } catch (error) {
-                console.error("Error fetching DM ID:", error);
-                setChannelName(null);
-            }
-        };
-
-        fetchChannelName();
-    }, [currentUserId, selectedUserId]);
+    // Nom du channel ex. dm.1
+    const channelName = channelId ? "dm." + channelId : null;
 
     // abonnement au channel
     useChannel(channelName, ({ message }) => {
@@ -167,24 +154,13 @@ export default function Messenger() {
 
     }, [".message.sent"]);
 
-    // Avoir le bon dmId
-    const getDmId = (userId, otherUserId) => {
-        const dm = dmConversations.find(
-            d =>
-                (d.userId1 === userId && d.userId2 === otherUserId) ||
-                (d.userId1 === otherUserId && d.userId2 === userId)
-        );
-        return dm?.dm_id ?? null;
-    };
-
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
         if (!msgText.trim() || !selectedUserId) return;
 
-        const dmId = getDmId(currentUserId, selectedUserId);
         // message client
         await createMessage({
-            dm_id: dmId,
+            dm_id: channelId,
             salon_id: null,
             user_id: currentUserId,
             contenu: msgText,
