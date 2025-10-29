@@ -329,7 +329,6 @@ export default function Salons() {
             salon_id: activeSalonId,
             user_id: userId,
             contenu: text,
-            channel_id: activeSalonId,
         }, user.token);
         console.info("[Client] message créé");
     };

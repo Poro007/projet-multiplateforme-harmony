@@ -164,7 +164,6 @@ export default function Messenger() {
             salon_id: null,
             user_id: currentUserId,
             contenu: msgText,
-            channel_id: channelId,
         }, user.token);
         console.info("[Client] message créé");
 
