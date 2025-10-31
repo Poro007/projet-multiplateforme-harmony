@@ -15,7 +15,7 @@ export default function Profil({user}) {
     return (
         <div>
             <h2>{t('pseudoUser')}</h2>
-            <h1>{user}</h1>
+            <h1>{user.name}</h1>
         </div>
     );
 }

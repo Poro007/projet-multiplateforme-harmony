@@ -151,7 +151,7 @@ export function setDarkModePreference(userId, darkMode, token) {
 
         headers: {Authorization: `Bearer ${token}`}
     })
-        .then((response) => console.log(response.data));
+        .then((response) => response.data);
 }
 
 /**
@@ -165,7 +165,7 @@ export function setLanguagePreference(userId, thislanguage, token) {
     return axios.patch(`${apiBaseUrl}/user/${userId}`, {language : thislanguage}, {
         headers: {Authorization: `Bearer ${token}`}
     })
-        .then((response) => console.log(response.data));
+        .then((response) => response.data);
 }
 
 /**
@@ -179,7 +179,7 @@ export function setNotificationPreference(userId, notifPref, token) {
     return axios.patch(`${apiBaseUrl}/user/${userId}`, {get_notifications : notifPref}, {
         headers: {Authorization: `Bearer ${token}`}
     })
-        .then((response) => console.log(response.data));
+        .then((response) => response.data);
 }
 
 /**

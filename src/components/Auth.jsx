@@ -48,7 +48,6 @@ export default function Auth({onLogin}) {
                     });
 
                     setUser(tokenRes.data);
-                    console.log(tokenRes);
 
                     const userData = tokenRes.data.user;
                     i18n.changeLanguage(userData.language || 'fr');
@@ -82,7 +81,6 @@ export default function Auth({onLogin}) {
                 name: pseudo,
                 password: password
             });
-            console.log(tokenRes);
         } catch (error) {
             console.error("Erreur lors de l'envoi ou récupération du token :", error);
         }
