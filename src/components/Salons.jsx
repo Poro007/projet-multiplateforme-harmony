@@ -17,6 +17,7 @@ import {
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
 import {useChannel} from "../data/useDmChannel.js";
+import {useConnectionStatus} from "./contexts/connectionContext.jsx";
 
 /**
  * Composant principal pour la gestion des salons de discussion.
@@ -46,6 +47,11 @@ export default function Salons() {
     const [newSalonName, setNewSalonName] = useState("");
     const [addingMember, setAddingMember] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState("");
+
+    // le status online/offline du user
+    const isOnline = useConnectionStatus();
+    // array que je vais utiliser pour stocker les messages qui envoyés en offline.
+    const listeMessageOffline = useRef([]);
 
     const messagesEndRef = useRef(null);
 
@@ -100,7 +106,16 @@ export default function Salons() {
             next[salon_id].sort((a, b) => new Date(a.date) - new Date(b.date));
             return next;
         });
-    }, [".message.sent", ".presence.updated"]);
+    }, [".message.sent"]);
+
+
+    // Traite les messages offline lors de la reconnexion
+    useEffect(() => {
+        if (isOnline) {
+            envoieMessageOffline();
+        }
+    }, [isOnline]);
+
 
     // get tout les salons de l'utilisateur connecté
     useEffect(() => {
@@ -129,12 +144,22 @@ export default function Salons() {
         if (!userSalons.find(s => s.id === activeSalonId)) {
             setActiveSalonId(userSalons[0]?.id || "");
         }
-    }, [userSalons, userId, activeSalonId]); // fixed deps
+    }, [userSalons, userId]); // fixed deps
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messagesBySalon, activeSalonId]);
 
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setUsers(prev =>
+                prev.map(u =>
+                    u.id !== userId ? {...u, online: Math.random() > 0.3} : {...u, online: true}
+                )
+            );
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [userId]);
 
     const getColorFromString = (str) => {
         let hash = 0;
@@ -324,15 +349,53 @@ export default function Salons() {
     };
 
     const sendSalonMessage = async (text) => {
-        await createMessage({
-            dm_id:null,
-            salon_id: activeSalonId,
-            user_id: userId,
-            contenu: text,
-            estMessage: true,
-        }, user.token);
-        console.info("[Client] message créé");
+        if (!text.trim() || !activeSalonId) return;
+
+        if (isOnline) {
+            await createMessage({
+                dm_id: null,
+                salon_id: activeSalonId,
+                user_id: userId,
+                contenu: text,
+                estMessage: true
+            }, user.token);
+            console.info("[Client] message créé");
+            setText("");
+        } else {
+            const offlineMessage = {
+                salon_id: activeSalonId,
+                content: text,
+            };
+
+            listeMessageOffline.current.push(offlineMessage);
+            setText("");
+        }
     };
+
+    //fait ce que le nom de la fonction indique : envoie les messages stockés en offline dès que la connexion est rétablie
+    const envoieMessageOffline = async () => {
+        if (listeMessageOffline.current.length === 0) return;
+        alert(t('connectionRetour'));
+
+        while (listeMessageOffline.current.length > 0) {
+            const message = listeMessageOffline.current.shift();
+
+            try {
+                // Envoi du message au serveur
+                await createMessage({
+                    dm_id: null,
+                    salon_id: message.salon_id,
+                    user_id: userId,
+                    contenu: message.content,
+                }, user.token);
+
+                console.info('[Offline] Message sent:', message.content);
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+    };
+
 
     useEffect(() => {
         if (!userId || !salonChannelName) return;
@@ -383,7 +446,7 @@ export default function Salons() {
                               onStartDm={handleCreateDm}/>
                 <SalonsMessages messages={(messagesBySalon[activeSalonId] || []).map(m => ({
                     ...m,
-                    date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                    date: new Date(m.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
                 }))} salonMembers={salonMembers}
                                 getColorFromString={getColorFromString}/>
                 {typingUser && (

@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import { useConnectionStatus } from "../components/contexts/connectionContext.jsx";
 
 /**
  * Composant affichant le statut de la connexion internet.
@@ -6,20 +6,7 @@ import {useEffect, useState} from "react";
  * @constructor
  */
 function StatusConnection() {
-    const [isOnline, setIsOnline] = useState(navigator.onLine);
-
-    useEffect(() => {
-        const handleOnline = () => setIsOnline(true);
-        const handleOffline = () => setIsOnline(false);
-
-        window.addEventListener("online", handleOnline);
-        window.addEventListener("offline", handleOffline);
-
-        return () => {
-            window.removeEventListener("online", handleOnline);
-            window.removeEventListener("offline", handleOffline);
-        };
-    }, []);
+    const isOnline= useConnectionStatus();
 
     return (
         <div className={`p-2 text-center ${isOnline ? "bg-green-500" : "bg-red-500"}`}>
