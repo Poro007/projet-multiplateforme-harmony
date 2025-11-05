@@ -56,7 +56,7 @@ export default function SalonMembers({ salonMembers, t, onStartDm, currentUserId
                     width: 10,
                     height: 10,
                     borderRadius: "50%",
-                    backgroundColor: m.online ? "green" : "gray",
+                    backgroundColor: m.estOnline ? "green" : "gray",
                     display: "inline-block",
                 }}
             />

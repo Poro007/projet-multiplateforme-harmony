@@ -12,7 +12,7 @@ import {
     getSalonsById,
     getSalonsByUser,
     getUserBySalon,
-    getSalonsPublicsNotMember, removeMemberFromSalon
+    getSalonsPublicsNotMember, removeMemberFromSalon, updatePresence
 } from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
@@ -62,6 +62,20 @@ export default function Salons() {
     useChannel(salonChannelName, ({ message }) => {
         if (!activeSalonId) return;
 
+        if (!message.estMessage) {
+            const userPresent = salonMembers.find(u => u.id === message.user_id);
+
+            userPresent.estOnline = message.estPresent
+
+            setUsers(prev =>
+                prev.map(u =>
+                    u.id !== message.user_id ? {...u, estOnline: message.estPresent} : {...u, online: false}
+                )
+            );
+            console.log("Présence : ", userPresent.estOnline);
+            return;
+        }
+
         const {
             id,
             user_id,
@@ -90,7 +104,7 @@ export default function Salons() {
             next[salon_id].sort((a, b) => new Date(a.date) - new Date(b.date));
             return next;
         });
-    }, [".message.sent"]);
+    }, [".message.sent", ".presence.updated"]);
 
     // get tout les salons de l'utilisateur connecté
     useEffect(() => {
@@ -119,22 +133,12 @@ export default function Salons() {
         if (!userSalons.find(s => s.id === activeSalonId)) {
             setActiveSalonId(userSalons[0]?.id || "");
         }
-    }, [userSalons, userId]); // fixed deps
+    }, [userSalons, userId, activeSalonId]); // fixed deps
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messagesBySalon, activeSalonId]);
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setUsers(prev =>
-                prev.map(u =>
-                    u.id !== userId ? {...u, online: Math.random() > 0.3} : {...u, online: true}
-                )
-            );
-        }, 5000);
-        return () => clearInterval(interval);
-    }, [userId]);
 
     const getColorFromString = (str) => {
         let hash = 0;
@@ -329,9 +333,42 @@ export default function Salons() {
             salon_id: activeSalonId,
             user_id: userId,
             contenu: text,
+            estMessage: true,
         }, user.token);
         console.info("[Client] message créé");
     };
+
+    useEffect(() => {
+        if (!activeSalonId || !userId) return;
+
+        const interval = setInterval(async () => {
+            try {
+                // estPresent = false
+                await updatePresence(userId, {
+                    id: Date.now(),
+                    user_id: userId,
+                    estPresent: false,
+                    channel: salonChannelName,
+                    estMessage: false,
+                }, user.token);
+
+                // estPresent = true
+                await updatePresence(userId, {
+                    id: Date.now() + 1,
+                    user_id: userId,
+                    estPresent: true,
+                    channel: salonChannelName,
+                    estMessage: false,
+                }, user.token);
+
+            } catch (err) {
+                console.warn("Erreur updatePresence :", err);
+            }
+        }, 30000); // toutes les 30 secondes
+
+        return () => clearInterval(interval); // cleanup
+    }, [activeSalonId, userId, salonChannelName, user.token]);
+
 
 
     return (
