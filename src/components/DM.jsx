@@ -112,14 +112,18 @@ export default function Messenger() {
         if (!currentUserId) return;
 
         if (!message.estMessage) {
-            if (users.find(u => u.id === message.user_id)) {
+            if (currentUserId !== message.user_id) {
                 setUsers(prev =>
                     prev.map(u =>
-                        u.id !== message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
+                        u.id === message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
                     )
                 );
-                console.log("Présence : ", message.estPresent);
+            } else {
+                user.estOnline = message.estOnline;
             }
+
+            console.log("Présence : ", message.estPresent);
+
             return;
         }
 
@@ -171,6 +175,7 @@ export default function Messenger() {
             salon_id: null,
             user_id: currentUserId,
             contenu: msgText,
+            estMessage: true,
         }, user.token);
         console.info("[Client] message créé");
 

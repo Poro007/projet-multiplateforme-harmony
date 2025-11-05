@@ -65,7 +65,7 @@ export default function Salons() {
         if (!message.estMessage) {
             setUsers(prev =>
                 prev.map(u =>
-                    u.id !== message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
+                    u.id === message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
                 )
             );
             console.log("Présence : ", message.estPresent);
