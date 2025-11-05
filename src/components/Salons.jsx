@@ -339,15 +339,6 @@ export default function Salons() {
 
         const interval = setInterval(async () => {
             try {
-                // estPresent = false
-                await updatePresence(userId, {
-                    id: Date.now(),
-                    user_id: userId,
-                    estPresent: false,
-                    channel: salonChannelName,
-                    estMessage: false,
-                }, user.token);
-
                 // estPresent = true
                 await updatePresence(userId, {
                     id: Date.now() + 1,
@@ -357,6 +348,14 @@ export default function Salons() {
                     estMessage: false,
                 }, user.token);
 
+                // estPresent = false
+                await updatePresence(userId, {
+                    id: Date.now(),
+                    user_id: userId,
+                    estPresent: false,
+                    channel: salonChannelName,
+                    estMessage: false,
+                }, user.token);
             } catch (err) {
                 console.warn("Erreur updatePresence :", err);
             }
