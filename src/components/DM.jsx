@@ -1,8 +1,9 @@
 import {useState, useEffect, useRef, useMemo, useContext} from "react";
 import {useTranslation} from "react-i18next";
-import { useChannel } from "../data/useDmChannel";
+import {useChannel} from "../data/useDmChannel";
 import {createMessage, getMessageByDmId, getDmsById, getOtherUserByDmId, getDmEntreUsers} from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
+import {useConnectionStatus} from "./contexts/connectionContext.jsx";
 
 /**
  * Composant Messenger pour la gestion des messages directs entre utilisateurs.
@@ -21,10 +22,25 @@ export default function Messenger() {
     const [text, setText] = useState("");
     const [typingUser, setTypingUser] = useState(null);
     const messagesEndRef = useRef(null);
+    // le status online/offline du user
+    const isOnline = useConnectionStatus();
+    // array que je vais utiliser pour stocker les messages qui envoyés en offline.
+    const listeMessageOffline = useRef([]);
+
 
     const seenIdsRef = useRef(new Set());
 
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
+
+
+
+    // Traite les messages offline lors de la reconnexion
+    useEffect(() => {
+        if (isOnline) {
+            envoieMessageOffline();
+        }
+    }, [isOnline]);
+
 
     // get tout les dms et messages du user
     useEffect(() => {
@@ -57,7 +73,7 @@ export default function Messenger() {
                     })
                 );
 
-                convs.forEach(c => c.messages.sort((a,b) => new Date(a.date) - new Date(b.date)));
+                convs.forEach(c => c.messages.sort((a, b) => new Date(a.date) - new Date(b.date)));
                 setDmConversations(convs);
 
                 if (!selectedUserId && convs.length) {
@@ -114,7 +130,7 @@ export default function Messenger() {
     const channelName = channelId ? "dm." + channelId : null;
 
     // abonnement au channel
-    useChannel(channelName, ({ message }) => {
+    useChannel(channelName, ({message}) => {
         if (!currentUserId || !selectedUserId) return;
 
         const serverId = message.id ?? null;
@@ -158,25 +174,38 @@ export default function Messenger() {
     const sendMessage = async (msgText) => {
         if (!msgText.trim() || !selectedUserId) return;
 
-        // message client
-        await createMessage({
-            dm_id: channelId,
-            salon_id: null,
-            user_id: currentUserId,
-            contenu: msgText,
-        }, user.token);
-        console.info("[Client] message créé");
+        if (isOnline) {
+            // message client
+            await createMessage({
+                dm_id: channelId,
+                salon_id: null,
+                user_id: currentUserId,
+                contenu: msgText,
+            }, user.token);
+            console.info("[Client] message créé");
 
-        setText("");
+            setText("");
 
-        if(Notification.permission === "granted" && document.hidden) {
-            // envoyer notification si l'utilisateur a activé les notifications
-            if (user.user.get_notifications === true) {
-                new Notification(selectedUserId.name, {
-                    body: "autoMessage",
-                    icon: "harmony.png",
-                });
+            if (Notification.permission === "granted" && document.hidden) {
+                // envoyer notification si l'utilisateur a activé les notifications
+                if (user.user.get_notifications === true) {
+                    new Notification(selectedUserId.name, {
+                        body: "autoMessage",
+                        icon: "harmony.png",
+                    });
+                }
             }
+        } else {
+
+            const offlineMessage = {
+                dm_id: channelId,
+                content: msgText,
+            };
+
+            listeMessageOffline.current.push(offlineMessage);
+
+            setText('');
+
         }
     };
 
@@ -185,11 +214,45 @@ export default function Messenger() {
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = users.find(u => u.id === otherId);
-            return { ...dm, otherUser, lastMessage: dm.messages.at(-1) };
+            return {...dm, otherUser, lastMessage: dm.messages.at(-1)};
         })
         .filter(dm => dm.otherUser);
 
     const currentDMView = currentDM || {messages: []};
+
+    // envoi des messages stockés en offline lors de la reconnexion duh
+    const envoieMessageOffline = async () => {
+        if (listeMessageOffline.current.length === 0) return;
+        alert(t('connectionRetour'))
+
+        while (listeMessageOffline.current.length > 0) {
+            const message = listeMessageOffline.current.shift();
+
+            try {
+                // On envoie le message au serveur
+                await createMessage({
+                    dm_id: message.dm_id,
+                    salon_id: null,
+                    user_id: currentUserId,
+                    contenu: message.content,
+                    channel_id: channelId,
+                }, user.token);
+
+                //log pour être sur que ca marche
+                console.info('[Offline] Message sent:', message.content);
+
+                // ne devrais pas être utiliser car on fait déja ca dans le CreateMessage....
+                // echo.channel(`dm.${message.dm_id}`).whisper('message.sent', message);
+
+            } catch (error) {
+                // ne devrais pas arriver mais au cas où
+                alert(error.message);
+
+            }
+        }
+    };
+
+
 
     return (
         <div style={{display: "flex", height: "100vh"}}>

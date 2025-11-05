@@ -17,6 +17,7 @@ import {
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
 import {useChannel} from "../data/useDmChannel.js";
+import {useConnectionStatus} from "./contexts/connectionContext.jsx";
 
 /**
  * Composant principal pour la gestion des salons de discussion.
@@ -46,6 +47,11 @@ export default function Salons() {
     const [newSalonName, setNewSalonName] = useState("");
     const [addingMember, setAddingMember] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState("");
+
+    // le status online/offline du user
+    const isOnline = useConnectionStatus();
+    // array que je vais utiliser pour stocker les messages qui envoyés en offline.
+    const listeMessageOffline = useRef([]);
 
     const messagesEndRef = useRef(null);
 
@@ -91,6 +97,15 @@ export default function Salons() {
             return next;
         });
     }, [".message.sent"]);
+
+
+    // Traite les messages offline lors de la reconnexion
+    useEffect(() => {
+        if (isOnline) {
+            envoieMessageOffline();
+        }
+    }, [isOnline]);
+
 
     // get tout les salons de l'utilisateur connecté
     useEffect(() => {
@@ -324,14 +339,52 @@ export default function Salons() {
     };
 
     const sendSalonMessage = async (text) => {
-        await createMessage({
-            dm_id:null,
-            salon_id: activeSalonId,
-            user_id: userId,
-            contenu: text,
-        }, user.token);
-        console.info("[Client] message créé");
+        if (!text.trim() || !activeSalonId) return;
+
+        if (isOnline) {
+            await createMessage({
+                dm_id: null,
+                salon_id: activeSalonId,
+                user_id: userId,
+                contenu: text,
+            }, user.token);
+            console.info("[Client] message créé");
+            setText("");
+        } else {
+            const offlineMessage = {
+                salon_id: activeSalonId,
+                content: text,
+            };
+
+            listeMessageOffline.current.push(offlineMessage);
+            setText("");
+        }
     };
+
+    //fait ce que le nom de la fonction indique : envoie les messages stockés en offline dès que la connexion est rétablie
+    const envoieMessageOffline = async () => {
+        if (listeMessageOffline.current.length === 0) return;
+        alert(t('connectionRetour'));
+
+        while (listeMessageOffline.current.length > 0) {
+            const message = listeMessageOffline.current.shift();
+
+            try {
+                // Envoi du message au serveur
+                await createMessage({
+                    dm_id: null,
+                    salon_id: message.salon_id,
+                    user_id: userId,
+                    contenu: message.content,
+                }, user.token);
+
+                console.info('[Offline] Message sent:', message.content);
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+    };
+
 
 
     return (
