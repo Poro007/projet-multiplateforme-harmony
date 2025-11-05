@@ -12,7 +12,7 @@ import {
     getSalonsById,
     getSalonsByUser,
     getUserBySalon,
-    getSalonsPublicsNotMember, removeMemberFromSalon
+    getSalonsPublicsNotMember, removeMemberFromSalon, updatePresence
 } from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
@@ -67,6 +67,16 @@ export default function Salons() {
 
     useChannel(salonChannelName, ({ message }) => {
         if (!activeSalonId) return;
+
+        if (!message.estMessage) {
+            setUsers(prev =>
+                prev.map(u =>
+                    u.id === message.user_id ? {...u, estOnline: message.estPresent} : u
+                )
+            );
+            console.log("Salon Présence : ", message.estPresent);
+            return;
+        }
 
         const {
             id,
@@ -347,6 +357,7 @@ export default function Salons() {
                 salon_id: activeSalonId,
                 user_id: userId,
                 contenu: text,
+                estMessage: true
             }, user.token);
             console.info("[Client] message créé");
             setText("");
@@ -386,6 +397,31 @@ export default function Salons() {
     };
 
 
+    useEffect(() => {
+        if (!userId || !salonChannelName) return;
+
+        // true
+        const payloadOn = {
+            id: Date.now(),
+            user_id: userId,
+            estPresent: true,
+            channel: salonChannelName,
+            estMessage: false,
+        };
+
+        updatePresence(userId, payloadOn, user.token)
+
+        // false
+        return () => {
+            const payloadOff = {
+                ...payloadOn,
+                id: Date.now() + 1,
+                estPresent: false,
+            };
+
+            updatePresence(userId, payloadOff, user.token)
+        };
+    }, [userId, salonChannelName, user.token]);
 
     return (
         <div style={{display: "flex", height: "100vh"}}>

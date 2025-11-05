@@ -1,7 +1,13 @@
 import {useState, useEffect, useRef, useMemo, useContext} from "react";
 import {useTranslation} from "react-i18next";
-import {useChannel} from "../data/useDmChannel";
-import {createMessage, getMessageByDmId, getDmsById, getOtherUserByDmId, getDmEntreUsers} from "../data/apiManager";
+import { useChannel } from "../data/useDmChannel";
+import {
+    createMessage,
+    getMessageByDmId,
+    getDmsById,
+    getOtherUserByDmId,
+    updatePresence
+} from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
 
@@ -62,7 +68,7 @@ export default function Messenger() {
                             userId1: dm.user_id1,
                             userId2: dm.user_id2,
                             dm_id: dm.id,
-                            messages: msgs.map((m, i) => ({
+                            messages: msgs.map((m) => ({
                                 id: m.id,
                                 userId: m.user_id,
                                 content: m.contenu,
@@ -85,19 +91,7 @@ export default function Messenger() {
                 setDmConversations([]); // évite l'état bancal
             }
         })();
-    }, [currentUserId]);
-
-    // Online - offline
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setUsers(prev =>
-                prev.map(u =>
-                    u.id !== currentUserId ? {...u, online: Math.random() > 0.3} : {...u, online: true}
-                )
-            );
-        }, 5000);
-        return () => clearInterval(interval);
-    }, [currentUserId]);
+    }, [currentUserId, selectedUserId, user.token]);
 
     // Scroll
     useEffect(() => {
@@ -130,9 +124,26 @@ export default function Messenger() {
     const channelName = channelId ? "dm." + channelId : null;
 
     // abonnement au channel
-    useChannel(channelName, ({message}) => {
-        if (!currentUserId || !selectedUserId) return;
+    useChannel(channelName, ({ message }) => {
+        if (!currentUserId) return;
 
+        if (!message.estMessage) {
+            if (currentUserId !== message.user_id) {
+                setUsers(prev =>
+                    prev.map(u =>
+                        u.id === message.user_id ? {...u, estOnline: message.estPresent} : u
+                    )
+                );
+            } else {
+                user.estOnline = message.estOnline;
+            }
+
+            console.log("Présence : ", message.estPresent);
+
+            return;
+        }
+
+        if (!selectedUserId) return;
         const serverId = message.id ?? null;
         if (serverId) seenIdsRef.current.add(serverId);
 
@@ -167,8 +178,7 @@ export default function Messenger() {
                 },
             ];
         });
-
-    }, [".message.sent"]);
+    }, [".message.sent", ".presence.updated"]);
 
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
@@ -181,6 +191,7 @@ export default function Messenger() {
                 salon_id: null,
                 user_id: currentUserId,
                 contenu: msgText,
+                estMessage: true
             }, user.token);
             console.info("[Client] message créé");
 
@@ -214,7 +225,7 @@ export default function Messenger() {
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = users.find(u => u.id === otherId);
-            return {...dm, otherUser, lastMessage: dm.messages.at(-1)};
+            return { ...dm, otherUser, lastMessage: dm.messages.at(-1), isOnline: otherUser?.estOnline ?? false, };
         })
         .filter(dm => dm.otherUser);
 
@@ -254,6 +265,35 @@ export default function Messenger() {
 
 
 
+
+    // Présence
+    useEffect(() => {
+        if (!currentUserId || !channelName) return;
+
+        // true
+        const payloadOn = {
+            id: Date.now(),
+            user_id: currentUserId,
+            estPresent: true,
+            channel: channelName,
+            estMessage: false,
+        };
+
+        updatePresence(currentUserId, payloadOn, user.token)
+
+        // false
+        return () => {
+            const payloadOff = {
+                ...payloadOn,
+                id: Date.now() + 1,
+                estPresent: false,
+            };
+
+            updatePresence(currentUserId, payloadOff, user.token)
+        };
+    }, [currentUserId, channelName, user.token]);
+
+
     return (
         <div style={{display: "flex", height: "100vh"}}>
             <aside style={{width: "250px", borderRight: "1px solid #ccc", padding: "1rem"}}>
@@ -276,7 +316,7 @@ export default function Messenger() {
                                 width: "10px",
                                 height: "10px",
                                 borderRadius: "50%",
-                                backgroundColor: dm.otherUser.online ? "green" : "gray",
+                                backgroundColor: dm.isOnline ? "green" : "gray",
                                 display: "inline-block",
                             }}
                         />
