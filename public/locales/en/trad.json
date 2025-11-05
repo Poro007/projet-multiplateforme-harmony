@@ -40,5 +40,7 @@
   "confirmLeave": "Are you sure you want to leave this channel?",
   "CreerDmWindow": "Start a convo with ",
   "notifications_on" : "Notifications On",
-  "notifications_off" : "Notifications Off"
+  "notifications_off" : "Notifications Off",
+  "connectionPerdue" : "Connection lost. Your messages will be sent when the connection is restored.",
+  "connectionRetour" : "Connection restored. Your messages have been sent."
 }
