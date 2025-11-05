@@ -112,16 +112,14 @@ export default function Messenger() {
         if (!currentUserId) return;
 
         if (!message.estMessage) {
-            const userPresent = users.find(u => u.id === message.user_id) || user;
-
-            userPresent.estOnline = message.estPresent;
-
-            setUsers(prev =>
-                prev.map(u =>
-                    u.id !== message.user_id ? {...u, estOnline: message.estPresent} : {...u, online: false}
-                )
-            );
-            console.log("Présence : ", userPresent.estOnline);
+            if (users.find(u => u.id === message.user_id)) {
+                setUsers(prev =>
+                    prev.map(u =>
+                        u.id !== message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
+                    )
+                );
+                console.log("Présence : ", message.estPresent);
+            }
             return;
         }
 
@@ -207,20 +205,20 @@ export default function Messenger() {
 
         const interval = setInterval(async () => {
             try {
-                // estPresent = false
+                // estPresent = true
                 await updatePresence(currentUserId, {
                     id: Date.now(),
                     user_id: currentUserId,
-                    estPresent: false,
+                    estPresent: true,
                     channel: channelName,
                     estMessage: false,
                 }, user.token);
 
-                // estPresent = true
+                // estPresent = false
                 await updatePresence(currentUserId, {
                     id: Date.now() + 1,
                     user_id: currentUserId,
-                    estPresent: true,
+                    estPresent: false,
                     channel: channelName,
                     estMessage: false,
                 }, user.token);
@@ -255,7 +253,7 @@ export default function Messenger() {
                                 width: "10px",
                                 height: "10px",
                                 borderRadius: "50%",
-                                backgroundColor: dm.otherUser.estOnline ? "green" : "gray",
+                                backgroundColor: dm.estOnline ? "green" : "gray",
                                 display: "inline-block",
                             }}
                         />

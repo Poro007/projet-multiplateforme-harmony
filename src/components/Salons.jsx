@@ -63,16 +63,12 @@ export default function Salons() {
         if (!activeSalonId) return;
 
         if (!message.estMessage) {
-            const userPresent = salonMembers.find(u => u.id === message.user_id);
-
-            userPresent.estOnline = message.estPresent
-
             setUsers(prev =>
                 prev.map(u =>
-                    u.id !== message.user_id ? {...u, estOnline: message.estPresent} : {...u, online: false}
+                    u.id !== message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
                 )
             );
-            console.log("Présence : ", userPresent.estOnline);
+            console.log("Présence : ", message.estPresent);
             return;
         }
 
