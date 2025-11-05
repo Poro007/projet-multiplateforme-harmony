@@ -115,7 +115,7 @@ export default function Messenger() {
             if (currentUserId !== message.user_id) {
                 setUsers(prev =>
                     prev.map(u =>
-                        u.id === message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
+                        u.id === message.user_id ? {...u, estOnline: message.estPresent} : u
                     )
                 );
             } else {
@@ -197,44 +197,40 @@ export default function Messenger() {
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = users.find(u => u.id === otherId);
-            return { ...dm, otherUser, lastMessage: dm.messages.at(-1) };
+            return { ...dm, otherUser, lastMessage: dm.messages.at(-1), isOnline: otherUser?.estOnline ?? false, };
         })
         .filter(dm => dm.otherUser);
 
     const currentDMView = currentDM || {messages: []};
 
 
-
+    // Présence
     useEffect(() => {
-        if (!currentUserId || !selectedUserId) return;
+        if (!currentUserId || !channelName) return;
 
-        const interval = setInterval(async () => {
-            try {
-                // estPresent = true
-                await updatePresence(currentUserId, {
-                    id: Date.now(),
-                    user_id: currentUserId,
-                    estPresent: true,
-                    channel: channelName,
-                    estMessage: false,
-                }, user.token);
+        // true
+        const payloadOn = {
+            id: Date.now(),
+            user_id: currentUserId,
+            estPresent: true,
+            channel: channelName,
+            estMessage: false,
+        };
 
-                // estPresent = false
-                await updatePresence(currentUserId, {
-                    id: Date.now() + 1,
-                    user_id: currentUserId,
-                    estPresent: false,
-                    channel: channelName,
-                    estMessage: false,
-                }, user.token);
+        updatePresence(currentUserId, payloadOn, user.token)
 
-            } catch (err) {
-                console.warn("Erreur updatePresence :", err);
-            }
-        }, 30000); // toutes les 30 secondes
+        // false
+        return () => {
+            const payloadOff = {
+                ...payloadOn,
+                id: Date.now() + 1,
+                estPresent: false,
+            };
 
-        return () => clearInterval(interval); // cleanup
-    }, [currentUserId, channelName, user.token, selectedUserId]);
+            updatePresence(currentUserId, payloadOff, user.token)
+        };
+    }, [currentUserId, channelName, user.token]);
+
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -258,7 +254,7 @@ export default function Messenger() {
                                 width: "10px",
                                 height: "10px",
                                 borderRadius: "50%",
-                                backgroundColor: dm.estOnline ? "green" : "gray",
+                                backgroundColor: dm.isOnline ? "green" : "gray",
                                 display: "inline-block",
                             }}
                         />

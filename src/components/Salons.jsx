@@ -65,10 +65,10 @@ export default function Salons() {
         if (!message.estMessage) {
             setUsers(prev =>
                 prev.map(u =>
-                    u.id === message.user_id ? {...u, estOnline: message.estPresent} : {...u, estOnline: message.estPresent}
+                    u.id === message.user_id ? {...u, estOnline: message.estPresent} : u
                 )
             );
-            console.log("Présence : ", message.estPresent);
+            console.log("Salon Présence : ", message.estPresent);
             return;
         }
 
@@ -335,36 +335,30 @@ export default function Salons() {
     };
 
     useEffect(() => {
-        if (!activeSalonId || !userId) return;
+        if (!userId || !salonChannelName) return;
 
-        const interval = setInterval(async () => {
-            try {
-                // estPresent = true
-                await updatePresence(userId, {
-                    id: Date.now() + 1,
-                    user_id: userId,
-                    estPresent: true,
-                    channel: salonChannelName,
-                    estMessage: false,
-                }, user.token);
+        // true
+        const payloadOn = {
+            id: Date.now(),
+            user_id: userId,
+            estPresent: true,
+            channel: salonChannelName,
+            estMessage: false,
+        };
 
-                // estPresent = false
-                await updatePresence(userId, {
-                    id: Date.now(),
-                    user_id: userId,
-                    estPresent: false,
-                    channel: salonChannelName,
-                    estMessage: false,
-                }, user.token);
-            } catch (err) {
-                console.warn("Erreur updatePresence :", err);
-            }
-        }, 30000); // toutes les 30 secondes
+        updatePresence(userId, payloadOn, user.token)
 
-        return () => clearInterval(interval); // cleanup
-    }, [activeSalonId, userId, salonChannelName, user.token]);
+        // false
+        return () => {
+            const payloadOff = {
+                ...payloadOn,
+                id: Date.now() + 1,
+                estPresent: false,
+            };
 
-
+            updatePresence(userId, payloadOff, user.token)
+        };
+    }, [userId, salonChannelName, user.token]);
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -389,7 +383,7 @@ export default function Salons() {
                               onStartDm={handleCreateDm}/>
                 <SalonsMessages messages={(messagesBySalon[activeSalonId] || []).map(m => ({
                     ...m,
-                    date: new Date(m.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                    date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
                 }))} salonMembers={salonMembers}
                                 getColorFromString={getColorFromString}/>
                 {typingUser && (
