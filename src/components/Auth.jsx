@@ -42,6 +42,8 @@ export default function Auth({onLogin}) {
                 getHistorique();
 
                 try {
+                    console.log('Login data:', { pseudo, password });
+
                     const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
                         name: pseudo,
                         password: password

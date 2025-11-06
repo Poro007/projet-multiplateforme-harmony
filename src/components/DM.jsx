@@ -234,8 +234,6 @@ export default function Messenger() {
     // envoi des messages stockés en offline lors de la reconnexion duh
     const envoieMessageOffline = async () => {
         if (listeMessageOffline.current.length === 0) return;
-        alert(t('connectionRetour'))
-
         while (listeMessageOffline.current.length > 0) {
             const message = listeMessageOffline.current.shift();
 
@@ -256,8 +254,8 @@ export default function Messenger() {
                 // echo.channel(`dm.${message.dm_id}`).whisper('message.sent', message);
 
             } catch (error) {
-                // ne devrais pas arriver mais au cas où
-                alert(error.message);
+                //log pcq alert fait planterre l'app
+                console.error('[Offline] Error sending message:', error);
 
             }
         }
