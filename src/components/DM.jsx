@@ -128,70 +128,78 @@ export default function Messenger() {
         if (!currentUserId) return;
 
         // event peut être { message: {...} } OU directement {dm_id, user_id, isTyping...}
-        const message = event?.message ?? event;
+        const payload = event?.message ?? event;
 
-        // typing
-        if (typeof message.isTyping !== "undefined") {
-            const isTypingFlag = !!message.isTyping;
+        switch (payload.type) {
+            case 'typing': {
+                const fromId = payload.user_id;
+                const isTypingFlag = !!payload.isTyping;
 
-            if (message.user_id && message.user_id !== currentUserId) {
-                setTypingUser(isTypingFlag ? message.user_id : null);
+                if (fromId && fromId !== currentUserId) {
+                    setTypingUser(isTypingFlag ? fromId : null);
+                }
+                return;
             }
 
-            return;
-        }
+            case 'presence': {
+                const uid = payload.user_id;
+                const present = !!payload.estPresent;
 
-        if (!message.estMessage) {
-            if (currentUserId !== message.user_id) {
-                setUsers(prev =>
-                    prev.map(u =>
-                        u.id === message.user_id ? {...u, estOnline: message.estPresent} : u
-                    )
-                );
-            } else {
-                user.estOnline = message.estOnline;
+                if (uid && uid !== currentUserId) {
+                    setUsers(prev =>
+                        prev.map(u =>
+                            u.id === uid ? { ...u, estOnline: present } : u
+                        )
+                    );
+                }
+                console.log('[presence]', payload);
+                return;
             }
 
-            console.log("Présence : ", message.estPresent);
+            case 'message': {
+                if (!selectedUserId) return;
 
-            return;
-        }
+                const serverId = payload.id ?? null;
+                if (serverId) seenIdsRef.current.add(serverId);
 
-        if (!selectedUserId) return;
-        const serverId = message.id ?? null;
-        if (serverId) seenIdsRef.current.add(serverId);
-
-        const newMsg = {
-            id: serverId ?? Date.now(),
-            userId: message.user_id ?? message.userId,
-            content: message.contenu ?? message.content ?? "",
-            date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            userId1: currentUserId,
-            userId2: selectedUserId,
-            dm_id: message.dm_id,
-        };
-
-        setDmConversations(prev => {
-            const idx = prev.findIndex(dm => dm.dm_id === message.dm_id);
-            if (idx !== -1) {
-                const copy = [...prev];
-                copy[idx] = {
-                    ...copy[idx],
-                    dm_id: copy[idx].dm_id ?? newMsg.dm_id,
-                    messages: [...copy[idx].messages, newMsg],
-                };
-                return copy;
-            }
-            return [
-                ...prev,
-                {
-                    id: channelId,
+                const newMsg = {
+                    id: serverId ?? Date.now(),
+                    userId: payload.user_id ?? payload.userId,
+                    content: payload.contenu ?? payload.content ?? "",
+                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     userId1: currentUserId,
                     userId2: selectedUserId,
-                    messages: [newMsg],
-                },
-            ];
-        });
+                    dm_id: payload.dm_id,
+                };
+
+                setDmConversations(prev => {
+                    const idx = prev.findIndex(dm => dm.dm_id === payload.dm_id);
+                    if (idx !== -1) {
+                        const copy = [...prev];
+                        copy[idx] = {
+                            ...copy[idx],
+                            dm_id: copy[idx].dm_id ?? newMsg.dm_id,
+                            messages: [...copy[idx].messages, newMsg],
+                        };
+                        return copy;
+                    }
+                    return [
+                        ...prev,
+                        {
+                            id: channelId,
+                            userId1: currentUserId,
+                            userId2: selectedUserId,
+                            messages: [newMsg],
+                        },
+                    ];
+                });
+                return;
+            }
+
+            default:
+                console.warn('[WS] event sans type connu', payload);
+                return;
+        }
     }, [".message.sent", ".presence.updated", ".typing.updated"]);
 
     // envoi message du client et réponse de l'api
@@ -205,7 +213,7 @@ export default function Messenger() {
                 salon_id: null,
                 user_id: currentUserId,
                 contenu: msgText,
-                estMessage: true
+                type: "message"
             }, user.token);
             console.info("[Client] message créé");
 
@@ -239,7 +247,7 @@ export default function Messenger() {
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = users.find(u => u.id === otherId);
-            return { ...dm, otherUser, lastMessage: dm.messages.at(-1), isOnline: otherUser?.estOnline ?? false, };
+            return { ...dm, otherUser, lastMessage: dm.messages.at(-1)};
         })
         .filter(dm => dm.otherUser);
 
@@ -261,6 +269,7 @@ export default function Messenger() {
                     user_id: currentUserId,
                     contenu: message.content,
                     channel_id: channelId,
+                    type: "message"
                 }, user.token);
 
                 //log pour être sur que ca marche
@@ -277,9 +286,6 @@ export default function Messenger() {
         }
     };
 
-
-
-
     // Présence
     useEffect(() => {
         if (!currentUserId || !channelName) return;
@@ -290,7 +296,7 @@ export default function Messenger() {
             user_id: currentUserId,
             estPresent: true,
             channel: channelName,
-            estMessage: false,
+            type: "presence"
         };
 
         updatePresence(currentUserId, payloadOn, user.token)
@@ -313,9 +319,10 @@ export default function Messenger() {
     function notifyTyping(isTypingFlag) {
         if (!channelId || !channelName) return;
         const payload = {
-            dm_id: channelId,
+            channel: channelName,
             user_id: currentUserId,
             isTyping: isTypingFlag,
+            type: "typing"
         }
         sendTyping(channelId, payload, user.token)
             .catch(err => console.warn('[typing] send failed', err));
@@ -343,7 +350,7 @@ export default function Messenger() {
                                 width: "10px",
                                 height: "10px",
                                 borderRadius: "50%",
-                                backgroundColor: dm.isOnline ? "green" : "gray",
+                                backgroundColor: dm.otherUser.estOnline ? "green" : "gray",
                                 display: "inline-block",
                             }}
                         />
@@ -359,7 +366,7 @@ export default function Messenger() {
 
             <main style={{flex: 1, display: "flex", flexDirection: "column"}}>
                 <header style={{padding: "1rem", borderBottom: "1px solid #ccc"}}>
-                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.online ? "🟢" : "⚪"}
+                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.estOnline ? "🟢" : "⚪"}
                 </header>
 
                 <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
