@@ -6,7 +6,7 @@ import {
     getMessageByDmId,
     getDmsById,
     getOtherUserByDmId,
-    updatePresence
+    updatePresence, sendTyping
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -124,8 +124,22 @@ export default function Messenger() {
     const channelName = channelId ? "dm." + channelId : null;
 
     // abonnement au channel
-    useChannel(channelName, ({ message }) => {
+    useChannel(channelName, (event) => {
         if (!currentUserId) return;
+
+        // event peut être { message: {...} } OU directement {dm_id, user_id, isTyping...}
+        const message = event?.message ?? event;
+
+        // typing
+        if (typeof message.isTyping !== "undefined") {
+            const isTypingFlag = !!message.isTyping;
+
+            if (message.user_id && message.user_id !== currentUserId) {
+                setTypingUser(isTypingFlag ? message.user_id : null);
+            }
+
+            return;
+        }
 
         if (!message.estMessage) {
             if (currentUserId !== message.user_id) {
@@ -178,7 +192,7 @@ export default function Messenger() {
                 },
             ];
         });
-    }, [".message.sent", ".presence.updated"]);
+    }, [".message.sent", ".presence.updated", ".typing.updated"]);
 
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
@@ -293,6 +307,19 @@ export default function Messenger() {
         };
     }, [currentUserId, channelName, user.token]);
 
+    const typingTimeoutRef = useRef(null);
+    const [isTyping, setIsTyping] = useState(false);
+
+    function notifyTyping(isTypingFlag) {
+        if (!channelId || !channelName) return;
+        const payload = {
+            dm_id: channelId,
+            user_id: currentUserId,
+            isTyping: isTypingFlag,
+        }
+        sendTyping(channelId, payload, user.token)
+            .catch(err => console.warn('[typing] send failed', err));
+    }
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -371,8 +398,39 @@ export default function Messenger() {
                     <input
                         style={{flex: 1, padding: "0.5rem"}}
                         value={text}
-                        onChange={e => setText(e.target.value)}
-                        onKeyDown={e => e.key === "Enter" && sendMessage(text)}
+                        onChange={e => {
+                            const newText = e.target.value;
+                            setText(newText);
+
+                            const nowTyping = newText.trim().length > 0;
+
+                            if (nowTyping && !isTyping) {
+                                setIsTyping(true);
+                                notifyTyping(true);
+                            }
+
+                            if (!nowTyping && isTyping) {
+                                setIsTyping(false);
+                                notifyTyping(false);
+                            }
+
+                            if (typingTimeoutRef.current) {
+                                clearTimeout(typingTimeoutRef.current);
+                            }
+                            if (nowTyping) {
+                                typingTimeoutRef.current = setTimeout(() => {
+                                    setIsTyping(false);
+                                    notifyTyping(false);
+                                }, 3000);
+                            }
+                        }}
+                        onKeyDown={e => {
+                            if (e.key === "Enter") {
+                                sendMessage(text);
+                                setIsTyping(false);
+                                notifyTyping(false);
+                            }
+                        }}
                         placeholder={t('écrireMessage')}
                     />
                     <button onClick={() => sendMessage(text)} style={{marginLeft: "0.5rem"}}>{t('send')}</button>

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const apiBaseUrl = "http://143.110.222.126:8000/api";
+const apiBaseUrl = "http://10.0.0.162:8000/api";
 
 /**
  * get toutes les salons de la bd
@@ -327,3 +327,11 @@ export async function updatePresence(userId, payload, token) {
         .then((response) => response.data);
 }
 
+export function sendTyping(dmId, payload, token) {
+    return axios.post(`${apiBaseUrl}/dms/${dmId}/typing`, payload, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    })
+        .then((response) => response.data);
+}
