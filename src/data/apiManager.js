@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const apiBaseUrl = "http://143.110.222.126:8000/api";
+const apiBaseUrl = 'https://definitelynotharmony.dev/api';
 
 /**
  * get toutes les salons de la bd

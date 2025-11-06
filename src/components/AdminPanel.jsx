@@ -51,7 +51,7 @@ export default function AdminPanel() {
 
     const deleteUser = async (id) => {
         if (!window.confirm("Supprimer cet utilisateur ?")) return;
-        await fetch(`http://143.110.222.126:8000/api/user/${id}`, {
+        await fetch(`https://definitelynotharmony.dev/api/user/${id}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
         });
@@ -60,7 +60,7 @@ export default function AdminPanel() {
 
     const deleteRoom = async (id) => {
         if (!window.confirm("Supprimer ce salon ?")) return;
-        await fetch(`http://143.110.222.126:8000/api/salons/${id}`, {
+        await fetch(`https://definitelynotharmony.dev/api/salons/${id}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
         });
@@ -69,7 +69,7 @@ export default function AdminPanel() {
 
     const deleteMessage = async (id) => {
         if (!window.confirm("Supprimer ce message ?")) return;
-        await fetch(`http://143.110.222.126:8000/api/messages/${id}`, {
+        await fetch(`https://definitelynotharmony.dev/api/messages/${id}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
         });
@@ -89,7 +89,7 @@ export default function AdminPanel() {
         if (!window.confirm(confirmMessage)) return;
 
         try {
-            const res = await fetch(`http://143.110.222.126:8000/api/salons/${roomId}`, {
+            const res = await fetch(`https://definitelynotharmony.dev/api/salons/${roomId}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",

@@ -42,7 +42,7 @@ export default function Auth({onLogin}) {
                 getHistorique();
 
                 try {
-                    const tokenRes = await axios.post('http://143.110.222.126:8000/api/user/token', {
+                    const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
                         name: pseudo,
                         password: password
                     });
@@ -73,11 +73,11 @@ export default function Auth({onLogin}) {
         getHistorique();
 
         try {
-            await axios.post('http://143.110.222.126:8000/api/user/', {
+            await axios.post('https://definitelynotharmony.dev/api/user/', {
                 name: pseudo,
                 password: password
             });
-            const tokenRes = await axios.post('http://143.110.222.126:8000/api/user/token', {
+            const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
                 name: pseudo,
                 password: password
             });
