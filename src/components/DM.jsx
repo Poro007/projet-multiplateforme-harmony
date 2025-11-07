@@ -127,13 +127,14 @@ export default function Messenger() {
     useChannel(channelName, (event) => {
         if (!currentUserId) return;
 
-        // event peut être { message: {...} } OU directement {dm_id, user_id, isTyping...}
-        const payload = event?.message ?? event;
+        const payload = event;
 
         switch (payload.type) {
-            case 'typing': {
-                const fromId = payload.user_id;
+            case "typing": {
+                const fromId = payload.user_id ?? payload.userId;
                 const isTypingFlag = !!payload.isTyping;
+
+                console.log("[WS typing handler]", { fromId, isTypingFlag });
 
                 if (fromId && fromId !== currentUserId) {
                     setTypingUser(isTypingFlag ? fromId : null);
@@ -213,7 +214,6 @@ export default function Messenger() {
                 salon_id: null,
                 user_id: currentUserId,
                 contenu: msgText,
-                type: "message"
             }, user.token);
             console.info("[Client] message créé");
 
@@ -269,7 +269,6 @@ export default function Messenger() {
                     user_id: currentUserId,
                     contenu: message.content,
                     channel_id: channelId,
-                    type: "message"
                 }, user.token);
 
                 //log pour être sur que ca marche
@@ -296,7 +295,6 @@ export default function Messenger() {
             user_id: currentUserId,
             estPresent: true,
             channel: channelName,
-            type: "presence"
         };
 
         updatePresence(currentUserId, payloadOn, user.token)
@@ -322,7 +320,6 @@ export default function Messenger() {
             channel: channelName,
             user_id: currentUserId,
             isTyping: isTypingFlag,
-            type: "typing"
         }
         sendTyping(channelId, payload, user.token)
             .catch(err => console.warn('[typing] send failed', err));
@@ -393,13 +390,16 @@ export default function Messenger() {
                         </div>
                     ))}
                     <div ref={messagesEndRef}/>
+
+                    {typingUser &&
+                        String(typingUser) === String(selectedUserId) && (
+                            <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
+                                {getUserById(typingUser)?.name} {t("enTraitDeTaper")}
+                            </div>
+                        )}
                 </div>
 
-                {typingUser === selectedUserId && (
-                    <div style={{padding: "0.5rem 1rem", color: "gray"}}>
-                        {getUserById(typingUser)?.name} {t('enTraitDeTaper')}
-                    </div>
-                )}
+
 
                 <div style={{display: "flex", borderTop: "1px solid #ccc", padding: "0.5rem"}}>
                     <input

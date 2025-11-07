@@ -42,7 +42,7 @@ export default function Auth({onLogin}) {
                 getHistorique();
 
                 try {
-                    const tokenRes = await axios.post('http://10.0.0.162:8000/api/user/token', {
+                    const tokenRes = await axios.post('http://10.0.0.132:8000/api/user/token', {
                         name: pseudo,
                         password: password
                     });

@@ -12,7 +12,7 @@ import {
     getSalonsById,
     getSalonsByUser,
     getUserBySalon,
-    getSalonsPublicsNotMember, removeMemberFromSalon, updatePresence
+    getSalonsPublicsNotMember, removeMemberFromSalon, updatePresence, sendTyping
 } from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
@@ -65,48 +65,77 @@ export default function Salons() {
 
     const seenSalonMsgIdsRef = useRef(new Set());
 
-    useChannel(salonChannelName, ({ message }) => {
+    useChannel(salonChannelName, (event) => {
         if (!activeSalonId) return;
 
-        if (!message.estMessage) {
-            setUsers(prev =>
-                prev.map(u =>
-                    u.id === message.user_id ? {...u, estOnline: message.estPresent} : u
-                )
-            );
-            console.log("Salon Présence : ", message.estPresent);
-            return;
+        const payload = event;
+
+        switch (payload.type) {
+            case "typing": {
+                const fromId = payload.user_id ?? payload.userId;
+                const isTypingFlag = !!payload.isTyping;
+
+                console.log("[WS typing handler]", { fromId, isTypingFlag });
+
+                if (fromId && fromId !== userId) {
+                    setTypingUser(isTypingFlag ? fromId : null);
+                }
+                return;
+            }
+
+            case 'presence': {
+                const uid = payload.user_id;
+                const present = !!payload.estPresent;
+
+                if (uid && uid !== userId) {
+                    setUsers(prev =>
+                        prev.map(u =>
+                            u.id === uid ? { ...u, estOnline: present } : u
+                        )
+                    );
+                }
+                console.log('[presence]', payload);
+                return;
+            }
+
+            case 'message': {
+                const {
+                    id,
+                    user_id,
+                    contenu,
+                    date,
+                    salon_id,
+                } = payload;
+
+                // Anti-doublon
+                if (id && seenSalonMsgIdsRef.current.has(id)) return;
+                if (id) seenSalonMsgIdsRef.current.add(id);
+
+                const newMsg = {
+                    id: id ?? Date.now(),
+                    userId: user_id,
+                    content: contenu ?? "",
+                    date: date ?? new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                    salonId: salon_id,
+                };
+
+                setMessagesBySalon(prev => {
+                    const list = prev[salon_id] ?? [];
+
+                    const next = { ...prev, [salon_id]: [...list, newMsg] };
+
+                    next[salon_id].sort((a, b) => new Date(a.date) - new Date(b.date));
+                    return next;
+                });
+                return;
+            }
+
+            default:
+                console.warn('[WS] event sans type connu', payload);
+                return;
         }
 
-        const {
-            id,
-            user_id,
-            contenu,
-            date,
-            salon_id,
-        } = message;
-
-        // Anti-doublon
-        if (id && seenSalonMsgIdsRef.current.has(id)) return;
-        if (id) seenSalonMsgIdsRef.current.add(id);
-
-        const newMsg = {
-            id: id ?? Date.now(),
-            userId: user_id,
-            content: contenu ?? "",
-            rawDate: date ?? new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            salonId: salon_id,
-        };
-
-        setMessagesBySalon(prev => {
-            const list = prev[salon_id] ?? [];
-
-            const next = { ...prev, [salon_id]: [...list, newMsg] };
-
-            next[salon_id].sort((a, b) => new Date(a.date) - new Date(b.date));
-            return next;
-        });
-    }, [".message.sent"]);
+    }, [".message.sent", ".presence.updated", ".typing.updated"]);
 
 
     // Traite les messages offline lors de la reconnexion
@@ -357,7 +386,6 @@ export default function Salons() {
                 salon_id: activeSalonId,
                 user_id: userId,
                 contenu: text,
-                estMessage: true
             }, user.token);
             console.info("[Client] message créé");
             setText("");
@@ -406,7 +434,6 @@ export default function Salons() {
             user_id: userId,
             estPresent: true,
             channel: salonChannelName,
-            estMessage: false,
         };
 
         updatePresence(userId, payloadOn, user.token)
@@ -422,6 +449,54 @@ export default function Salons() {
             updatePresence(userId, payloadOff, user.token)
         };
     }, [userId, salonChannelName, user.token]);
+
+    const typingTimeoutRef = useRef(null);
+    const [isTyping, setIsTyping] = useState(false);
+
+    function notifyTyping(isTypingFlag) {
+        if (!salonChannelName || !activeSalonId) return;
+        const payload = {
+            channel: salonChannelName,
+            user_id: userId,
+            isTyping: isTypingFlag,
+        }
+        sendTyping(activeSalonId, payload, user.token)
+            .catch(err => console.warn('[typing] send failed', err));
+    }
+
+    const handleSalonTextChange = (newText) => {
+        setText(newText);
+
+        const nowTyping = newText.trim().length > 0;
+
+        if (nowTyping && !isTyping) {
+            setIsTyping(true);
+            notifyTyping(true);
+        }
+
+        if (!nowTyping && isTyping) {
+            setIsTyping(false);
+            notifyTyping(false);
+        }
+
+        if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
+        }
+        if (nowTyping) {
+            typingTimeoutRef.current = setTimeout(() => {
+                setIsTyping(false);
+                notifyTyping(false);
+            }, 3000);
+        }
+    };
+
+    const handleSendSalonMessage = async (txt) => {
+        if (!txt.trim()) return;
+        await sendSalonMessage(txt);
+        setText("");
+        setIsTyping(false);
+        notifyTyping(false);
+    };
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -449,13 +524,18 @@ export default function Salons() {
                     date: new Date(m.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
                 }))} salonMembers={salonMembers}
                                 getColorFromString={getColorFromString}/>
-                {typingUser && (
+                {typingUser ? (
                     <div style={{fontStyle: "italic", color: "#888", margin: "0.5rem 0"}}>
-                        {users.find(u => u.id === typingUser)?.name} {t("ecrit")}
+                        {(salonMembers?.find((u) => String(u.id) === String(typingUser))?.name)} {t("enTraitDeTaper")}
                     </div>
-                )}
+                ): null}
 
-                <ChatInput text={text} setText={setText} sendMessage={sendSalonMessage} t={t}/>
+                <ChatInput
+                    text={text}
+                    setText={handleSalonTextChange}
+                    sendMessage={handleSendSalonMessage}
+                    t={t}
+                />
 
                 {addingMember ? (
                     <div style={{marginLeft: "1rem", display: "flex", gap: "0.5rem"}}>
