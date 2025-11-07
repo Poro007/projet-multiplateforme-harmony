@@ -1,7 +1,7 @@
 import './App.css';
 import FooterDePage from './components/Footers';
 import {Container} from 'react-bootstrap';
-import {Route, Routes, BrowserRouter} from 'react-router-dom';
+import {Route, Routes, BrowserRouter, HashRouter} from 'react-router-dom';
 import BarreDeNavigation from './components/BarreDeNavigation';
 import Salons from './components/Salons';
 import Auth from './components/Auth';
@@ -58,8 +58,7 @@ function App() {
     return (
         <UserContext.Provider value={{user, setUser}}>
             <ConnectionStatusProvider>
-                <BrowserRouter>
-
+                <HashRouter>
                     <ThemeProvider>
                         <div className="App">
                             <BarreDeNavigation session={session} onLogout={handleLogout}/>
@@ -107,8 +106,7 @@ function App() {
                             <FooterDePage/>
                         </div>
                     </ThemeProvider>
-
-                </BrowserRouter>
+                </HashRouter>
             </ConnectionStatusProvider>
         </UserContext.Provider>
     )
