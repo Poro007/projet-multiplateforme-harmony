@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const apiBaseUrl = "http://localhost:8000/api";
+const apiBaseUrl = 'https://definitelynotharmony.dev/api';
 
 /**
  * get toutes les salons de la bd
@@ -151,7 +151,7 @@ export function setDarkModePreference(userId, darkMode, token) {
 
         headers: {Authorization: `Bearer ${token}`}
     })
-        .then((response) => console.log(response.data));
+        .then((response) => response.data);
 }
 
 /**
@@ -165,7 +165,7 @@ export function setLanguagePreference(userId, thislanguage, token) {
     return axios.patch(`${apiBaseUrl}/user/${userId}`, {language : thislanguage}, {
         headers: {Authorization: `Bearer ${token}`}
     })
-        .then((response) => console.log(response.data));
+        .then((response) => response.data);
 }
 
 /**
@@ -179,7 +179,7 @@ export function setNotificationPreference(userId, notifPref, token) {
     return axios.patch(`${apiBaseUrl}/user/${userId}`, {get_notifications : notifPref}, {
         headers: {Authorization: `Bearer ${token}`}
     })
-        .then((response) => console.log(response.data));
+        .then((response) => response.data);
 }
 
 /**
@@ -202,6 +202,7 @@ export function getMessages(token) {
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
 export async function createMessage(message, token) {
+    console.log(message)
     return axios.post(`${apiBaseUrl}/messages`, message, {
         headers: {Authorization: `Bearer ${token}`}
     })
@@ -319,3 +320,18 @@ export async function getDmEntreUsers (user_id1, user_id2, token) {
         .then((response) => response.data);
 }
 
+export async function updatePresence(userId, payload, token) {
+    return axios.patch(`${apiBaseUrl}/user/${userId}/presence`, payload, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+export function sendTyping(dmId, payload, token) {
+    return axios.post(`${apiBaseUrl}/dms/${dmId}/typing`, payload, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    })
+        .then((response) => response.data);
+}

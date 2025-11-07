@@ -74,11 +74,6 @@ export default function SalonsMessages({
                 })}
                 <div ref={messagesEndRef} />
             </div>
-            {typingUser && (
-                <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
-                    {users.find(u => u.id === typingUser)?.name || "Quelqu’un"} est en train d’écrire...
-                </div>
-            )}
         </>
     );
 }

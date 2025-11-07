@@ -1,8 +1,15 @@
 import {useState, useEffect, useRef, useMemo, useContext} from "react";
 import {useTranslation} from "react-i18next";
 import { useChannel } from "../data/useDmChannel";
-import {createMessage, getMessageByDmId, getDmsById, getOtherUserByDmId, getDmEntreUsers} from "../data/apiManager";
+import {
+    createMessage,
+    getMessageByDmId,
+    getDmsById,
+    getOtherUserByDmId,
+    updatePresence, sendTyping
+} from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
+import {useConnectionStatus} from "./contexts/connectionContext.jsx";
 
 /**
  * Composant Messenger pour la gestion des messages directs entre utilisateurs.
@@ -21,10 +28,25 @@ export default function Messenger() {
     const [text, setText] = useState("");
     const [typingUser, setTypingUser] = useState(null);
     const messagesEndRef = useRef(null);
+    // le status online/offline du user
+    const isOnline = useConnectionStatus();
+    // array que je vais utiliser pour stocker les messages qui envoyés en offline.
+    const listeMessageOffline = useRef([]);
+
 
     const seenIdsRef = useRef(new Set());
 
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
+
+
+
+    // Traite les messages offline lors de la reconnexion
+    useEffect(() => {
+        if (isOnline) {
+            envoieMessageOffline();
+        }
+    }, [isOnline]);
+
 
     // get tout les dms et messages du user
     useEffect(() => {
@@ -46,7 +68,7 @@ export default function Messenger() {
                             userId1: dm.user_id1,
                             userId2: dm.user_id2,
                             dm_id: dm.id,
-                            messages: msgs.map((m, i) => ({
+                            messages: msgs.map((m) => ({
                                 id: m.id,
                                 userId: m.user_id,
                                 content: m.contenu,
@@ -57,7 +79,7 @@ export default function Messenger() {
                     })
                 );
 
-                convs.forEach(c => c.messages.sort((a,b) => new Date(a.date) - new Date(b.date)));
+                convs.forEach(c => c.messages.sort((a, b) => new Date(a.date) - new Date(b.date)));
                 setDmConversations(convs);
 
                 if (!selectedUserId && convs.length) {
@@ -69,19 +91,7 @@ export default function Messenger() {
                 setDmConversations([]); // évite l'état bancal
             }
         })();
-    }, [currentUserId]);
-
-    // Online - offline
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setUsers(prev =>
-                prev.map(u =>
-                    u.id !== currentUserId ? {...u, online: Math.random() > 0.3} : {...u, online: true}
-                )
-            );
-        }, 5000);
-        return () => clearInterval(interval);
-    }, [currentUserId]);
+    }, [currentUserId, selectedUserId, user.token]);
 
     // Scroll
     useEffect(() => {
@@ -98,75 +108,6 @@ export default function Messenger() {
         );
     }, [dmConversations, currentUserId, selectedUserId]);
 
-    // Channel id
-    const [channelId, setChannelId] = useState(null);
-
-    const [channelName, setChannelName] = useState(null);
-
-    useEffect(() => {
-        const fetchChannelName = async () => {
-            if (!currentUserId || !selectedUserId) return;
-
-            try {
-                const dmid = await getDmEntreUsers(currentUserId, selectedUserId, user.token);
-                console.log("mon return de mon id", dmid);
-                if (dmid) {
-                    setChannelName(`dm.${dmid.data.id}`);
-                    setChannelId(dmid.data.id);
-                } else {
-                    setChannelName(null);
-                    setChannelId(null);
-                }
-            } catch (error) {
-                console.error("Error fetching DM ID:", error);
-                setChannelName(null);
-            }
-        };
-
-        fetchChannelName();
-    }, [currentUserId, selectedUserId]);
-
-    // abonnement au channel
-    useChannel(channelName, ({ message }) => {
-        if (!currentUserId || !selectedUserId) return;
-
-        const serverId = message.id ?? null;
-        if (serverId) seenIdsRef.current.add(serverId);
-
-        const newMsg = {
-            id: serverId ?? Date.now(),
-            userId: message.user_id ?? message.userId,
-            content: message.contenu ?? message.content ?? "",
-            date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            userId1: currentUserId,
-            userId2: selectedUserId,
-            dm_id: message.dm_id,
-        };
-
-        setDmConversations(prev => {
-            const idx = prev.findIndex(dm => dm.dm_id === message.dm_id);
-            if (idx !== -1) {
-                const copy = [...prev];
-                copy[idx] = {
-                    ...copy[idx],
-                    dm_id: copy[idx].dm_id ?? newMsg.dm_id,
-                    messages: [...copy[idx].messages, newMsg],
-                };
-                return copy;
-            }
-            return [
-                ...prev,
-                {
-                    id: channelId,
-                    userId1: currentUserId,
-                    userId2: selectedUserId,
-                    messages: [newMsg],
-                },
-            ];
-        });
-
-    }, [".message.sent"]);
-
     // Avoir le bon dmId
     const getDmId = (userId, otherUserId) => {
         const dm = dmConversations.find(
@@ -177,46 +118,128 @@ export default function Messenger() {
         return dm?.dm_id ?? null;
     };
 
+    const channelId = getDmId(currentUserId, selectedUserId);
+
+    // Nom du channel ex. dm.1
+    const channelName = channelId ? "dm." + channelId : null;
+
+    // abonnement au channel
+    useChannel(channelName, (event) => {
+        if (!currentUserId) return;
+
+        const payload = event;
+
+        switch (payload.type) {
+            case "typing": {
+                const fromId = payload.user_id ?? payload.userId;
+                const isTypingFlag = !!payload.isTyping;
+
+                console.log("[WS typing handler]", { fromId, isTypingFlag });
+
+                if (fromId && fromId !== currentUserId) {
+                    setTypingUser(isTypingFlag ? fromId : null);
+                }
+                return;
+            }
+
+            case 'presence': {
+                const uid = payload.user_id;
+                const present = !!payload.estPresent;
+
+                if (uid && uid !== currentUserId) {
+                    setUsers(prev =>
+                        prev.map(u =>
+                            u.id === uid ? { ...u, estOnline: present } : u
+                        )
+                    );
+                }
+                console.log('[presence]', payload);
+                return;
+            }
+
+            case 'message': {
+                if (!selectedUserId) return;
+
+                const serverId = payload.id ?? null;
+                if (serverId) seenIdsRef.current.add(serverId);
+
+                const newMsg = {
+                    id: serverId ?? Date.now(),
+                    userId: payload.user_id ?? payload.userId,
+                    content: payload.contenu ?? payload.content ?? "",
+                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                    userId1: currentUserId,
+                    userId2: selectedUserId,
+                    dm_id: payload.dm_id,
+                };
+
+                setDmConversations(prev => {
+                    const idx = prev.findIndex(dm => dm.dm_id === payload.dm_id);
+                    if (idx !== -1) {
+                        const copy = [...prev];
+                        copy[idx] = {
+                            ...copy[idx],
+                            dm_id: copy[idx].dm_id ?? newMsg.dm_id,
+                            messages: [...copy[idx].messages, newMsg],
+                        };
+                        return copy;
+                    }
+                    return [
+                        ...prev,
+                        {
+                            id: channelId,
+                            userId1: currentUserId,
+                            userId2: selectedUserId,
+                            messages: [newMsg],
+                        },
+                    ];
+                });
+                return;
+            }
+
+            default:
+                console.warn('[WS] event sans type connu', payload);
+                return;
+        }
+    }, [".message.sent", ".presence.updated", ".typing.updated"]);
+
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
         if (!msgText.trim() || !selectedUserId) return;
 
-        const dmId = getDmId(currentUserId, selectedUserId);
-        // message client
-        await createMessage({
-            dm_id: dmId,
-            salon_id: null,
-            user_id: currentUserId,
-            contenu: msgText,
-            channel_id: channelId,
-        }, user.token);
-        console.info("[Client] message créé");
+        if (isOnline) {
+            // message client
+            await createMessage({
+                dm_id: channelId,
+                salon_id: null,
+                user_id: currentUserId,
+                contenu: msgText,
+            }, user.token);
+            console.info("[Client] message créé");
 
-        setText("");
-        setTypingUser(selectedUserId);
+            setText("");
 
-        const autoMessage = "Okay Garmin";
-        // Réponse auto API
-        await createMessage({
-            dm_id: dmId,
-            salon_id: null,
-            user_id: selectedUserId,
-            contenu: autoMessage,
-            channel_id: channelId,
-        }, user.token);
-        if(Notification.permission === "granted" && document.hidden) {
-            // envoyer notification si l'utilisateur a activé les notifications
-            if (user.user.get_notifications === true) {
-                new Notification(selectedUserId.name, {
-                    body: autoMessage,
-                    icon: "harmony.png",
-                });
+            if (Notification.permission === "granted" && document.hidden) {
+                // envoyer notification si l'utilisateur a activé les notifications
+                if (user.user.get_notifications === true) {
+                    new Notification(selectedUserId.name, {
+                        body: "autoMessage",
+                        icon: "harmony.png",
+                    });
+                }
             }
+        } else {
+
+            const offlineMessage = {
+                dm_id: channelId,
+                content: msgText,
+            };
+
+            listeMessageOffline.current.push(offlineMessage);
+
+            setText('');
+
         }
-
-        console.info("[API] message créé");
-
-        setTypingUser(currentUserId);
     };
 
     // Liste contacts et dernier message
@@ -224,11 +247,81 @@ export default function Messenger() {
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = users.find(u => u.id === otherId);
-            return { ...dm, otherUser, lastMessage: dm.messages.at(-1) };
+            return { ...dm, otherUser, lastMessage: dm.messages.at(-1)};
         })
         .filter(dm => dm.otherUser);
 
     const currentDMView = currentDM || {messages: []};
+
+    // envoi des messages stockés en offline lors de la reconnexion duh
+    const envoieMessageOffline = async () => {
+        if (listeMessageOffline.current.length === 0) return;
+        while (listeMessageOffline.current.length > 0) {
+            const message = listeMessageOffline.current.shift();
+
+            try {
+                // On envoie le message au serveur
+                await createMessage({
+                    dm_id: message.dm_id,
+                    salon_id: null,
+                    user_id: currentUserId,
+                    contenu: message.content,
+                    channel_id: channelId,
+                }, user.token);
+
+                //log pour être sur que ca marche
+                console.info('[Offline] Message sent:', message.content);
+
+                // ne devrais pas être utiliser car on fait déja ca dans le CreateMessage....
+                // echo.channel(`dm.${message.dm_id}`).whisper('message.sent', message);
+
+            } catch (error) {
+                //log pcq alert fait planterre l'app
+                console.error('[Offline] Error sending message:', error);
+
+            }
+        }
+    };
+
+    // Présence
+    useEffect(() => {
+        if (!currentUserId || !channelName) return;
+
+        // true
+        const payloadOn = {
+            id: Date.now(),
+            user_id: currentUserId,
+            estPresent: true,
+            channel: channelName,
+        };
+
+        updatePresence(currentUserId, payloadOn, user.token)
+
+        // false
+        return () => {
+            const payloadOff = {
+                ...payloadOn,
+                id: Date.now() + 1,
+                estPresent: false,
+            };
+
+            updatePresence(currentUserId, payloadOff, user.token)
+        };
+    }, [currentUserId, channelName, user.token]);
+
+    const typingTimeoutRef = useRef(null);
+    const [isTyping, setIsTyping] = useState(false);
+
+    function notifyTyping(isTypingFlag) {
+        if (!channelId || !channelName) return;
+        const payload = {
+            channel: channelName,
+            user_id: currentUserId,
+            isTyping: isTypingFlag,
+        }
+        sendTyping(channelId, payload, user.token)
+            .catch(err => console.warn('[typing] send failed', err));
+    }
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -252,7 +345,7 @@ export default function Messenger() {
                                 width: "10px",
                                 height: "10px",
                                 borderRadius: "50%",
-                                backgroundColor: dm.otherUser.online ? "green" : "gray",
+                                backgroundColor: dm.otherUser.estOnline ? "green" : "gray",
                                 display: "inline-block",
                             }}
                         />
@@ -268,7 +361,7 @@ export default function Messenger() {
 
             <main style={{flex: 1, display: "flex", flexDirection: "column"}}>
                 <header style={{padding: "1rem", borderBottom: "1px solid #ccc"}}>
-                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.online ? "🟢" : "⚪"}
+                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.estOnline ? "🟢" : "⚪"}
                 </header>
 
                 <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
@@ -295,20 +388,54 @@ export default function Messenger() {
                         </div>
                     ))}
                     <div ref={messagesEndRef}/>
+
+                    {typingUser &&
+                        String(typingUser) === String(selectedUserId) && (
+                            <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
+                                {getUserById(typingUser)?.name} {t("enTraitDeTaper")}
+                            </div>
+                        )}
                 </div>
 
-                {typingUser === selectedUserId && (
-                    <div style={{padding: "0.5rem 1rem", color: "gray"}}>
-                        {getUserById(typingUser)?.name} {t('enTraitDeTaper')}
-                    </div>
-                )}
+
 
                 <div style={{display: "flex", borderTop: "1px solid #ccc", padding: "0.5rem"}}>
                     <input
                         style={{flex: 1, padding: "0.5rem"}}
                         value={text}
-                        onChange={e => setText(e.target.value)}
-                        onKeyDown={e => e.key === "Enter" && sendMessage(text)}
+                        onChange={e => {
+                            const newText = e.target.value;
+                            setText(newText);
+
+                            const nowTyping = newText.trim().length > 0;
+
+                            if (nowTyping && !isTyping) {
+                                setIsTyping(true);
+                                notifyTyping(true);
+                            }
+
+                            if (!nowTyping && isTyping) {
+                                setIsTyping(false);
+                                notifyTyping(false);
+                            }
+
+                            if (typingTimeoutRef.current) {
+                                clearTimeout(typingTimeoutRef.current);
+                            }
+                            if (nowTyping) {
+                                typingTimeoutRef.current = setTimeout(() => {
+                                    setIsTyping(false);
+                                    notifyTyping(false);
+                                }, 3000);
+                            }
+                        }}
+                        onKeyDown={e => {
+                            if (e.key === "Enter") {
+                                sendMessage(text);
+                                setIsTyping(false);
+                                notifyTyping(false);
+                            }
+                        }}
                         placeholder={t('écrireMessage')}
                     />
                     <button onClick={() => sendMessage(text)} style={{marginLeft: "0.5rem"}}>{t('send')}</button>

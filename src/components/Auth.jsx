@@ -42,13 +42,14 @@ export default function Auth({onLogin}) {
                 getHistorique();
 
                 try {
-                    const tokenRes = await axios.post('http://localhost:8000/api/user/token', {
+                    console.log('Login data:', { pseudo, password });
+
+                    const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
                         name: pseudo,
                         password: password
                     });
 
                     setUser(tokenRes.data);
-                    console.log(tokenRes);
 
                     const userData = tokenRes.data.user;
                     i18n.changeLanguage(userData.language || 'fr');
@@ -74,15 +75,14 @@ export default function Auth({onLogin}) {
         getHistorique();
 
         try {
-            await axios.post('http://localhost:8000/api/user/', {
+            await axios.post('https://definitelynotharmony.dev/api/user/', {
                 name: pseudo,
                 password: password
             });
-            const tokenRes = await axios.post('http://localhost:8000/api/user/token', {
+            const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
                 name: pseudo,
                 password: password
             });
-            console.log(tokenRes);
         } catch (error) {
             console.error("Erreur lors de l'envoi ou récupération du token :", error);
         }

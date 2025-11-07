@@ -40,5 +40,7 @@
   "confirmLeave": "Êtes-vous sûr de vouloir quitter ce salon ?",
   "CreerDmWindow": "Créer un DM avec ",
   "notifications_on": "Notifications Activées",
-  "notifications_off": "Notifications Désactivées"
+  "notifications_off": "Notifications Désactivées",
+  "connectionPerdue" : "Connexion perdue. vos messages serons envoyer lorsque la connexion sera rétablie.",
+  "connectionRetour" : "Connexion rétablie. Vos messages ont été envoyés."
 }

@@ -5,11 +5,11 @@ import { getEcho } from "../lib/echo";
  * Abonne au channel (string) et écoute une liste d'événements.
  * Log détaillé: subscribe/unsubscribe, success/error de souscription, événements reçus.
  *
- * @param {string|null} channelName  ex: "dm.42" ou "dm.pair.1.5"
+ * @param {string|null} channelName  ex: "dm.42"
  * @param {(payload:any, meta:{event:string, channel:string}) => void} onEvent
- * @param {string[]} events ex: ["MessageEnvoye", ".message.sent"]
+ * @param {string[]} events ex: [".presence.updated", ".message.sent"]
  */
-export function useChannel(channelName, onEvent, events = ["MessageEnvoye", ".message.sent"]) {
+export function useChannel(channelName, onEvent, events = [".presence.updated", ".message.sent", ".typing.updated"]) {
   const savedHandler = useRef(onEvent);
   useEffect(() => { savedHandler.current = onEvent; }, [onEvent]);
 
