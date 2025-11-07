@@ -33,7 +33,7 @@ notre cas, avec react et vite en supplément.
 5. Démarrer l'application en utilisant la commande `npm run dev`.
 
 ## BUILD
-Sera effectué pour le prochain contrôle. (ou a un moment donné avant la fin du cours)
+Sera effectué pour le prochain contrôle → Fait
 
 ## TEST
 Pour les tests, nous utilisons surtout des tests manuels. Par exemple, pour le test de la détection réseaux, 
@@ -42,14 +42,9 @@ Changer de compte permet de voir qu'il y a bien une persistance des données.
 
 ## LIMITATIONS ET AMÉLIORATIONS FUTURES
 - L'application pourrait être plus belle, mais elle répond aux besoins de base.
-- très lente par rapport à la verion mobile.
-- Il n'y a pas de build pour le moment. 
-
-### Améliorations Futures
-- l'interface est très basique, il y a moyen de faire beaucoup mieux. plus de css, d'animation, etc.
-- Les builds doivent être faits pour le prochain contrôle. 
-- ajouter des fonctionnalités comme l'appel audio/vidéo.
-- optimiser les performances de l'application.
+- Très lente par rapport à la version mobile.
+- Ajouter des fonctionnalités comme l'appel audio/vidéo.
+- Optimiser les performances de l'application.
 
 #### Auteurs
 - Eddi Rousseau
