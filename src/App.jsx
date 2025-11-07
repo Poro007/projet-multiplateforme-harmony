@@ -1,7 +1,7 @@
 import './App.css';
 import FooterDePage from './components/Footers';
 import {Container} from 'react-bootstrap';
-import {Route, Routes, BrowserRouter, HashRouter} from 'react-router-dom';
+import {Route, Routes, HashRouter} from 'react-router-dom';
 import BarreDeNavigation from './components/BarreDeNavigation';
 import Salons from './components/Salons';
 import Auth from './components/Auth';
