@@ -327,3 +327,11 @@ export async function updatePresence(userId, payload, token) {
         .then((response) => response.data);
 }
 
+export function sendTyping(dmId, payload, token) {
+    return axios.post(`${apiBaseUrl}/dms/${dmId}/typing`, payload, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    })
+        .then((response) => response.data);
+}

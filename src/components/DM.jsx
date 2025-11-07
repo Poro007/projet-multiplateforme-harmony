@@ -6,7 +6,7 @@ import {
     getMessageByDmId,
     getDmsById,
     getOtherUserByDmId,
-    updatePresence
+    updatePresence, sendTyping
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -124,61 +124,84 @@ export default function Messenger() {
     const channelName = channelId ? "dm." + channelId : null;
 
     // abonnement au channel
-    useChannel(channelName, ({ message }) => {
+    useChannel(channelName, (event) => {
         if (!currentUserId) return;
 
-        if (!message.estMessage) {
-            if (currentUserId !== message.user_id) {
-                setUsers(prev =>
-                    prev.map(u =>
-                        u.id === message.user_id ? {...u, estOnline: message.estPresent} : u
-                    )
-                );
-            } else {
-                user.estOnline = message.estOnline;
+        const payload = event;
+
+        switch (payload.type) {
+            case "typing": {
+                const fromId = payload.user_id ?? payload.userId;
+                const isTypingFlag = !!payload.isTyping;
+
+                console.log("[WS typing handler]", { fromId, isTypingFlag });
+
+                if (fromId && fromId !== currentUserId) {
+                    setTypingUser(isTypingFlag ? fromId : null);
+                }
+                return;
             }
 
-            console.log("Présence : ", message.estPresent);
+            case 'presence': {
+                const uid = payload.user_id;
+                const present = !!payload.estPresent;
 
-            return;
-        }
-
-        if (!selectedUserId) return;
-        const serverId = message.id ?? null;
-        if (serverId) seenIdsRef.current.add(serverId);
-
-        const newMsg = {
-            id: serverId ?? Date.now(),
-            userId: message.user_id ?? message.userId,
-            content: message.contenu ?? message.content ?? "",
-            date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            userId1: currentUserId,
-            userId2: selectedUserId,
-            dm_id: message.dm_id,
-        };
-
-        setDmConversations(prev => {
-            const idx = prev.findIndex(dm => dm.dm_id === message.dm_id);
-            if (idx !== -1) {
-                const copy = [...prev];
-                copy[idx] = {
-                    ...copy[idx],
-                    dm_id: copy[idx].dm_id ?? newMsg.dm_id,
-                    messages: [...copy[idx].messages, newMsg],
-                };
-                return copy;
+                if (uid && uid !== currentUserId) {
+                    setUsers(prev =>
+                        prev.map(u =>
+                            u.id === uid ? { ...u, estOnline: present } : u
+                        )
+                    );
+                }
+                console.log('[presence]', payload);
+                return;
             }
-            return [
-                ...prev,
-                {
-                    id: channelId,
+
+            case 'message': {
+                if (!selectedUserId) return;
+
+                const serverId = payload.id ?? null;
+                if (serverId) seenIdsRef.current.add(serverId);
+
+                const newMsg = {
+                    id: serverId ?? Date.now(),
+                    userId: payload.user_id ?? payload.userId,
+                    content: payload.contenu ?? payload.content ?? "",
+                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     userId1: currentUserId,
                     userId2: selectedUserId,
-                    messages: [newMsg],
-                },
-            ];
-        });
-    }, [".message.sent", ".presence.updated"]);
+                    dm_id: payload.dm_id,
+                };
+
+                setDmConversations(prev => {
+                    const idx = prev.findIndex(dm => dm.dm_id === payload.dm_id);
+                    if (idx !== -1) {
+                        const copy = [...prev];
+                        copy[idx] = {
+                            ...copy[idx],
+                            dm_id: copy[idx].dm_id ?? newMsg.dm_id,
+                            messages: [...copy[idx].messages, newMsg],
+                        };
+                        return copy;
+                    }
+                    return [
+                        ...prev,
+                        {
+                            id: channelId,
+                            userId1: currentUserId,
+                            userId2: selectedUserId,
+                            messages: [newMsg],
+                        },
+                    ];
+                });
+                return;
+            }
+
+            default:
+                console.warn('[WS] event sans type connu', payload);
+                return;
+        }
+    }, [".message.sent", ".presence.updated", ".typing.updated"]);
 
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
@@ -191,7 +214,6 @@ export default function Messenger() {
                 salon_id: null,
                 user_id: currentUserId,
                 contenu: msgText,
-                estMessage: true
             }, user.token);
             console.info("[Client] message créé");
 
@@ -225,7 +247,7 @@ export default function Messenger() {
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = users.find(u => u.id === otherId);
-            return { ...dm, otherUser, lastMessage: dm.messages.at(-1), isOnline: otherUser?.estOnline ?? false, };
+            return { ...dm, otherUser, lastMessage: dm.messages.at(-1)};
         })
         .filter(dm => dm.otherUser);
 
@@ -261,9 +283,6 @@ export default function Messenger() {
         }
     };
 
-
-
-
     // Présence
     useEffect(() => {
         if (!currentUserId || !channelName) return;
@@ -274,7 +293,6 @@ export default function Messenger() {
             user_id: currentUserId,
             estPresent: true,
             channel: channelName,
-            estMessage: false,
         };
 
         updatePresence(currentUserId, payloadOn, user.token)
@@ -291,6 +309,19 @@ export default function Messenger() {
         };
     }, [currentUserId, channelName, user.token]);
 
+    const typingTimeoutRef = useRef(null);
+    const [isTyping, setIsTyping] = useState(false);
+
+    function notifyTyping(isTypingFlag) {
+        if (!channelId || !channelName) return;
+        const payload = {
+            channel: channelName,
+            user_id: currentUserId,
+            isTyping: isTypingFlag,
+        }
+        sendTyping(channelId, payload, user.token)
+            .catch(err => console.warn('[typing] send failed', err));
+    }
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
@@ -314,7 +345,7 @@ export default function Messenger() {
                                 width: "10px",
                                 height: "10px",
                                 borderRadius: "50%",
-                                backgroundColor: dm.isOnline ? "green" : "gray",
+                                backgroundColor: dm.otherUser.estOnline ? "green" : "gray",
                                 display: "inline-block",
                             }}
                         />
@@ -330,7 +361,7 @@ export default function Messenger() {
 
             <main style={{flex: 1, display: "flex", flexDirection: "column"}}>
                 <header style={{padding: "1rem", borderBottom: "1px solid #ccc"}}>
-                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.online ? "🟢" : "⚪"}
+                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.estOnline ? "🟢" : "⚪"}
                 </header>
 
                 <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
@@ -357,20 +388,54 @@ export default function Messenger() {
                         </div>
                     ))}
                     <div ref={messagesEndRef}/>
+
+                    {typingUser &&
+                        String(typingUser) === String(selectedUserId) && (
+                            <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
+                                {getUserById(typingUser)?.name} {t("enTraitDeTaper")}
+                            </div>
+                        )}
                 </div>
 
-                {typingUser === selectedUserId && (
-                    <div style={{padding: "0.5rem 1rem", color: "gray"}}>
-                        {getUserById(typingUser)?.name} {t('enTraitDeTaper')}
-                    </div>
-                )}
+
 
                 <div style={{display: "flex", borderTop: "1px solid #ccc", padding: "0.5rem"}}>
                     <input
                         style={{flex: 1, padding: "0.5rem"}}
                         value={text}
-                        onChange={e => setText(e.target.value)}
-                        onKeyDown={e => e.key === "Enter" && sendMessage(text)}
+                        onChange={e => {
+                            const newText = e.target.value;
+                            setText(newText);
+
+                            const nowTyping = newText.trim().length > 0;
+
+                            if (nowTyping && !isTyping) {
+                                setIsTyping(true);
+                                notifyTyping(true);
+                            }
+
+                            if (!nowTyping && isTyping) {
+                                setIsTyping(false);
+                                notifyTyping(false);
+                            }
+
+                            if (typingTimeoutRef.current) {
+                                clearTimeout(typingTimeoutRef.current);
+                            }
+                            if (nowTyping) {
+                                typingTimeoutRef.current = setTimeout(() => {
+                                    setIsTyping(false);
+                                    notifyTyping(false);
+                                }, 3000);
+                            }
+                        }}
+                        onKeyDown={e => {
+                            if (e.key === "Enter") {
+                                sendMessage(text);
+                                setIsTyping(false);
+                                notifyTyping(false);
+                            }
+                        }}
                         placeholder={t('écrireMessage')}
                     />
                     <button onClick={() => sendMessage(text)} style={{marginLeft: "0.5rem"}}>{t('send')}</button>
