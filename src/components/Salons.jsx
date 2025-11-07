@@ -403,7 +403,6 @@ export default function Salons() {
     //fait ce que le nom de la fonction indique : envoie les messages stockés en offline dès que la connexion est rétablie
     const envoieMessageOffline = async () => {
         if (listeMessageOffline.current.length === 0) return;
-        alert(t('connectionRetour'));
 
         while (listeMessageOffline.current.length > 0) {
             const message = listeMessageOffline.current.shift();
@@ -419,7 +418,8 @@ export default function Salons() {
 
                 console.info('[Offline] Message sent:', message.content);
             } catch (error) {
-                alert(error.message);
+                //log pcq les alert fon toute planter
+                console.log('[Offline] Error sending message:', error);
             }
         }
     };
