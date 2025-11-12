@@ -103,7 +103,6 @@ export default function Salons() {
                     id,
                     user_id,
                     contenu,
-                    date,
                     salon_id,
                 } = payload;
 
@@ -115,7 +114,7 @@ export default function Salons() {
                     id: id ?? Date.now(),
                     userId: user_id,
                     content: contenu ?? "",
-                    date: date ?? new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     salonId: salon_id,
                 };
 
@@ -300,9 +299,10 @@ export default function Salons() {
                         id: m.id,
                         userId: m.user_id,
                         content: m.contenu,
-                        date: m.date || new Date().toISOString(),
+                        date: new Date(m.date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                         salonId: activeSalonId,
                     }));
+
 
                     messages.sort((a, b) => new Date(a.date) - new Date(b.date));
 
@@ -519,10 +519,7 @@ export default function Salons() {
                 <SalonHeader salonActif={salonActif} currentUser={currentUser} users={users} userId={userId} t={t} leaveSalon={leaveSalon}/>
                 <SalonMembers salonMembers={salonMembers} t={t} currentUserId={userId}
                               onStartDm={handleCreateDm}/>
-                <SalonsMessages messages={(messagesBySalon[activeSalonId] || []).map(m => ({
-                    ...m,
-                    date: new Date(m.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-                }))} salonMembers={salonMembers}
+                <SalonsMessages messages={messagesBySalon[activeSalonId]} salonMembers={salonMembers}
                                 getColorFromString={getColorFromString}/>
                 {typingUser ? (
                     <div style={{fontStyle: "italic", color: "#888", margin: "0.5rem 0"}}>
