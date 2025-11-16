@@ -15,6 +15,7 @@ import {ThemeProvider} from "./components/contexts/ThemeContext.jsx";
 import {UserContext} from "./components/contexts/UserContext";
 import AdminPanel from "./components/AdminPanel.jsx";
 import { ConnectionStatusProvider } from "./components/contexts/connectionContext.jsx";
+import * as Sentry from "@sentry/react";
 
 function App() {
 
@@ -47,6 +48,7 @@ function App() {
         setSession(null);
         setUser(null);
         localStorage.removeItem('session');
+        Sentry.setUser({id: "user n'est pas connecté" });
     };
     const {t} = useTranslation();
 

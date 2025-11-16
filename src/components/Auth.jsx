@@ -1,4 +1,5 @@
 import {useContext, useEffect, useState} from 'react';
+import * as Sentry from "@sentry/react";
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from "react-i18next";
 import {getUsers, addUser, getHistorique} from "../data/historiqueManager";
@@ -52,6 +53,13 @@ export default function Auth({onLogin}) {
                     setUser(tokenRes.data);
 
                     const userData = tokenRes.data.user;
+
+                    // Configurer Sentry avec les informations de l'utilisateur
+                    Sentry.setUser({
+                        id: userData.id,
+                    });
+
+
                     i18n.changeLanguage(userData.language || 'fr');
                     setTheme(userData.light_mode ? 'light' : 'dark');
 

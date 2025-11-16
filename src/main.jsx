@@ -13,6 +13,7 @@ Sentry.init({
     sendDefaultPii: true
 });
 
+Sentry.setUser({id: "Le user n'est pas encore connecté"});
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
