@@ -1,43 +1,69 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { getEcho } from "../lib/echo";
 
 /**
- * S'abonne à un channel PUBLIC et écoute une liste d'événements.
+ * Abonne au channel (string) et écoute une liste d'événements.
+ * Log détaillé: subscribe/unsubscribe, success/error de souscription, événements reçus.
+ *
+ * @param {string|null} channelName  ex: "dm.42"
+ * @param {(payload:any, meta:{event:string, channel:string}) => void} onEvent
+ * @param {string[]} events ex: [".presence.updated", ".message.sent"]
  */
 export function useChannel(channelName, onEvent, events = [".presence.updated", ".message.sent", ".typing.updated"]) {
-    const handlerRef = useRef(onEvent);
-    useEffect(() => { handlerRef.current = onEvent; }, [onEvent]);
+  const savedHandler = useRef(onEvent);
+  useEffect(() => { savedHandler.current = onEvent; }, [onEvent]);
 
-    const eventsStable = useMemo(() => {
-        return Array.from(new Set(events)).sort();
-    }, [JSON.stringify(events)]);
+  useEffect(() => {
+    if (!channelName) {
+      console.info("[WS] aucun channel (skip)");
+      return;
+    }
 
-    useEffect(() => {
-        if (!channelName) {
-            console.info("[WS] aucun channel (skip)");
-            return;
-        }
+    const echo = getEcho();
+    console.info("[WS] subscribe ->", channelName);
+    const chan = echo.channel(channelName);
 
-        const echo = getEcho();
-        console.info("[WS] subscribe ->", channelName);
+    const handler = (eventName) => (payload) => {
+      console.info(`[WS] EVENT '${eventName}' @ ${channelName}:`, payload);
+      try { savedHandler.current?.(payload, { event: eventName, channel: channelName }); } catch (e) {
+        console.error("[WS] onEvent error:", e);
+      }
+    };
 
-        const chan = echo.channel(channelName);
-        const disposers = [];
+    // Écoute tous les noms d'événements fournis
+    for (const ev of events) {
+      console.info("[WS] listen", ev, "on", channelName);
+      chan.listen(ev, handler(ev));
+    }
 
-        eventsStable.forEach((ev) => {
-            console.info("[WS] listen", ev, "on", channelName);
-            const cb = (payload) => {
-                console.info(`[WS] EVENT '${ev}' @ ${channelName}:`, payload);
-                handlerRef.current && handlerRef.current(payload, { event: ev, channel: channelName });
-            };
-            chan.listen(ev, cb);
-            disposers.push(() => chan.stopListening(ev));
-        });
+    // Essaye d'accrocher les hooks pusher internes pour voir les succès/erreurs de souscription
+    try {
+      const pusherChan = echo.connector?.pusher?.channel(channelName);
+      if (pusherChan?.bind) {
+        const onSub = (info) => console.info(`[WS] [${channelName}] subscription_succeeded`, info || "");
+        const onErr = (status) => console.error(`[WS] [${channelName}] subscription_error`, status);
+        pusherChan.bind("pusher:subscription_succeeded", onSub);
+        pusherChan.bind("pusher:subscription_error", onErr);
 
         return () => {
-            console.info("[WS] unsubscribe <-", channelName);
-            disposers.forEach((d) => d());
-            echo.leaveChannel(channelName);
+          console.info("[WS] unsubscribe <-", channelName);
+          for (const ev of events) {
+            try { chan.stopListening(ev); } catch {}
+          }
+          try { echo.leaveChannel(channelName); } catch {}
+          pusherChan.unbind("pusher:subscription_succeeded", onSub);
+          pusherChan.unbind("pusher:subscription_error", onErr);
         };
-    }, [channelName, eventsStable]);
+      }
+    } catch {}
+
+    // Fallback cleanup
+    return () => {
+      console.info("[WS] unsubscribe <-", channelName);
+      for (const ev of events) {
+        try { chan.stopListening(ev); } catch {}
+      }
+      try { echo.leaveChannel(channelName); } catch {}
+    };
+  }, [channelName, events.join("|")]);
 }
