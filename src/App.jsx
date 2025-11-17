@@ -19,6 +19,13 @@ import * as Sentry from "@sentry/react";
 
 function App() {
 
+    // on enleve les infos sensibles avant de stocker le user dans le contexte
+    const sanitizeUser = (user) => {
+        if (!user) return null;
+        const { password, token: userToken, ...safe } = user;
+        return safe;
+    };
+
     /**
      * Regarde l'état de la session si elle est locale.
      */
@@ -31,13 +38,23 @@ function App() {
     const [user, setUser] = useState(null);
 
     /**
-     * Gere le login du User et set la session
-     * @param pseudo
+     * handler lors du login d'un user
+     * @param userOrStored
      * @param isAdmin
      */
-    const handleLogin = (pseudo, isAdmin) => {
-        const newSession = {user: pseudo, loggedIn: true, isAdmin};
-        setSession(newSession);               // ← met à jour App.tsx
+    const handleLogin = (userOrStored, isAdmin) => {
+        const storedSource = (userOrStored && userOrStored.user) ? userOrStored : { user: userOrStored, token: null };
+        const safeUser = sanitizeUser(storedSource.user);
+        const adminFlag = typeof isAdmin !== 'undefined' ? isAdmin : (safeUser?.is_admin || false);
+
+        const newSession = {
+            user: safeUser,
+            loggedIn: true,
+            isAdmin: adminFlag,
+            token: storedSource.token || null
+        };
+
+        setSession(newSession);
         localStorage.setItem('session', JSON.stringify(newSession));
     };
 

@@ -1,29 +1,45 @@
-import {useContext, useEffect, useState} from 'react';
+import {useContext, useState} from 'react';
 import * as Sentry from "@sentry/react";
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from "react-i18next";
-import {getUsers, addUser, getHistorique} from "../data/historiqueManager";
 import axios from "axios";
 import {UserContext} from "./contexts/UserContext.js";
 import {useTheme} from "./contexts/ThemeContext.jsx";
 
 /**
  * Composant de gestion de l'authentification (connexion / création de compte).
- * Si le pseudo n'existe pas, un nouveau compte est créé.
- * Si le pseudo existe, le mot de passe est vérifié.
- * @param onLogin - Fonction callback appelée lors d'une connexion réussie.
- * @returns {JSX.Element}
- * @constructor
+ * Si l'utilisateur n'existe pas, on tente de le créer via l'API.
  */
 export default function Auth({onLogin}) {
     const [pseudo, setPseudo] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const navigate = useNavigate();
-    const {t} = useTranslation();
-    const {setUser} = useContext(UserContext);
-    const {i18n} = useTranslation();
-    const {setTheme} = useTheme();
+    const { t, i18n } = useTranslation();
+    const { setUser } = useContext(UserContext);
+    const { setTheme } = useTheme();
+
+    const saveAndApplyUser = (tokenData) => {
+        const sanitizeUser = (user) => {
+            if (!user) return null;
+            const { password, ...safe } = user;
+            return safe;
+        };
+
+        const safeUser = sanitizeUser(tokenData.user);
+        const stored = { user: safeUser, token: tokenData.token || tokenData.access_token || null };
+        localStorage.setItem("current_user", JSON.stringify(stored));
+        setUser(stored);
+
+        if (safeUser) {
+            Sentry.setUser({ id: safeUser.id });
+            i18n.changeLanguage(safeUser.language || 'fr');
+            setTheme(safeUser.light_mode ? 'light' : 'dark');
+        }
+
+        return stored;
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -32,72 +48,46 @@ export default function Auth({onLogin}) {
             return;
         }
 
-        const users = getUsers();
-        const existingUser = users.find(
-            u => u.name.toLowerCase() === pseudo.trim().toLowerCase()
-        );
+        try {
+            // Tentative de connexion
+            const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
+                name: pseudo,
+                password: password
+            });
 
-        if (existingUser) {
-            if (existingUser.password === password) {
-                localStorage.setItem("current_user", JSON.stringify(existingUser));
-                getHistorique();
+            // Utilisation de tokenRes pour éviter l'avertissement ESLint
+            saveAndApplyUser(tokenRes.data);
 
+            onLogin(tokenRes.data.user || tokenRes.data);
+            navigate("/");
+        } catch (err) {
+            // Si l'utilisateur n'existe pas ou credentials invalides, on tente de créer le user puis récupérer le token
+            const status = err?.response?.status;
+            if (status === 401 || status === 404) {
                 try {
-                    console.log('Login data:', { pseudo, password });
+                    await axios.post('https://definitelynotharmony.dev/api/user/', {
+                        name: pseudo,
+                        password: password
+                    });
 
                     const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
                         name: pseudo,
                         password: password
                     });
 
-                    setUser(tokenRes.data);
-
-                    const userData = tokenRes.data.user;
-
-                    // Configurer Sentry avec les informations de l'utilisateur
-                    Sentry.setUser({
-                        id: userData.id,
-                    });
-
-
-                    i18n.changeLanguage(userData.language || 'fr');
-                    setTheme(userData.light_mode ? 'light' : 'dark');
-
-
-                } catch (error) {
-                    console.error("Erreur lors de la récupération du token :", error);
+                    saveAndApplyUser(tokenRes.data);
+                    onLogin(tokenRes.data.user || tokenRes.data);
+                    navigate("/");
+                } catch (err2) {
+                    console.error("Erreur création / récupération du token :", err2);
+                    setError(t("erreurConnexion"));
                 }
-                onLogin(existingUser);
-                navigate("/");
             } else {
+                console.error("Erreur lors de la récupération du token :", err);
                 setError(t("erreurConnexion"));
             }
-            return;
         }
-
-        // Création d'un nouvel utilisateur puis récupération du token
-        const id = Date.now().toString();
-        const newUser = {id, name: pseudo.trim(), password};
-        addUser(newUser);
-        localStorage.setItem("current_user", JSON.stringify(newUser));
-        getHistorique();
-
-        try {
-            await axios.post('https://definitelynotharmony.dev/api/user/', {
-                name: pseudo,
-                password: password
-            });
-            const tokenRes = await axios.post('https://definitelynotharmony.dev/api/user/token', {
-                name: pseudo,
-                password: password
-            });
-        } catch (error) {
-            console.error("Erreur lors de l'envoi ou récupération du token :", error);
-        }
-        onLogin(newUser);
-        navigate("/");
     };
-
 
     return (
         <div>

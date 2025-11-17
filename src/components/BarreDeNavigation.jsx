@@ -104,17 +104,6 @@ function BarreDeNavigation({ session, onLogout }) {
                     >
                         {notificationsEnabled ? t('notifications_on') : t('notifications_off')}
                     </button>
-                    <button
-                        className={`${theme}`}
-                        onClick={() => {
-                            console.log("boutton de test d'erreur cliqué");
-                            throw new Error('lol im making random errors');
-                        }}
-                    >
-                        make an error lol
-                    </button>
-
-
                 </Nav>
             </Container>
         </Navbar>
