@@ -28,7 +28,10 @@ export default function SalonsMessages({
         <>
             <div style={{ flex: 1, padding: "1rem", overflowY: "auto" }}>
                 {(messages || []).map(m => {
-                    const sender = salonMembers.find(u => u.id === m.userId);
+                    //const sender = salonMembers.find(u => u.id === m.userId);
+                    const sender =
+                        (salonMembers.find((u) => String(u.id) === String(m.userId))) ??
+                        `#${m.userId}`;
                     return (
                         <div
                             key={m.id}

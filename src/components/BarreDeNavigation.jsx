@@ -104,8 +104,6 @@ function BarreDeNavigation({ session, onLogout }) {
                     >
                         {notificationsEnabled ? t('notifications_on') : t('notifications_off')}
                     </button>
-
-
                 </Nav>
             </Container>
         </Navbar>
