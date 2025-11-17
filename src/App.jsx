@@ -16,6 +16,7 @@ import {UserContext} from "./components/contexts/UserContext";
 import AdminPanel from "./components/AdminPanel.jsx";
 import { ConnectionStatusProvider } from "./components/contexts/connectionContext.jsx";
 import * as Sentry from "@sentry/react";
+import {sendHeartbeat} from "./data/apiManager.js";
 
 function App() {
 
@@ -73,7 +74,13 @@ function App() {
         document.title = "Harmony";
     }, []);
 
+    useEffect(() => {
+        const interval = setInterval(() => {
+            sendHeartbeat()
+        }, 30000);
 
+        return () => clearInterval(interval);
+    }, []);
     return (
         <UserContext.Provider value={{user, setUser}}>
             <ConnectionStatusProvider>

@@ -6,7 +6,7 @@ import {
     getMessageByDmId,
     getDmsById,
     getOtherUserByDmId,
-    updatePresence, sendTyping
+    updatePresence, sendTyping, sendHeartbeat
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -37,8 +37,6 @@ export default function Messenger() {
     const seenIdsRef = useRef(new Set());
 
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
-
-
 
     // Traite les messages offline lors de la reconnexion
     useEffect(() => {
@@ -141,7 +139,6 @@ export default function Messenger() {
                 }
                 return;
             }
-
             case 'presence': {
                 const uid = payload.user_id;
                 const present = !!payload.estPresent;
@@ -202,6 +199,7 @@ export default function Messenger() {
                 return;
         }
     }, [".message.sent", ".presence.updated", ".typing.updated"]);
+
 
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {

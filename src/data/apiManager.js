@@ -335,3 +335,8 @@ export function sendTyping(dmId, payload, token) {
     })
         .then((response) => response.data);
 }
+
+export async function sendHeartbeat() {
+    return axios.get(`${apiBaseUrl}/heartbeat`)
+        .then((response) => response.data);
+}
