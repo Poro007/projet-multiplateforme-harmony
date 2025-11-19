@@ -167,7 +167,7 @@ export default function Messenger() {
                     id: serverId ?? Date.now(),
                     userId: payload.user_id ?? payload.userId,
                     content: payload.contenu ?? payload.content ?? "",
-                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                    date: new Date(payload.date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     userId1: currentUserId,
                     userId2: selectedUserId,
                     dm_id: payload.dm_id,

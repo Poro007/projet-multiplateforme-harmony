@@ -104,6 +104,7 @@ export default function Salons() {
                     user_id,
                     contenu,
                     salon_id,
+                    date,
                 } = payload;
 
                 // Anti-doublon
@@ -114,7 +115,7 @@ export default function Salons() {
                     id: id ?? Date.now(),
                     userId: user_id,
                     content: contenu ?? "",
-                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                    date: new Date(date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     salonId: salon_id,
                 };
 
