@@ -306,15 +306,6 @@ export default function Messenger() {
                         }}
                         onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
-                        <span
-                            style={{
-                                width: "10px",
-                                height: "10px",
-                                borderRadius: "50%",
-                                backgroundColor: dm.otherUser.estOnline ? "green" : "gray",
-                                display: "inline-block",
-                            }}
-                        />
                         <div>
                             <div>{dm.otherUser.name}</div>
                             <div style={{fontSize: "0.8rem", color: "gray"}}>
