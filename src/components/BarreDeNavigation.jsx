@@ -10,7 +10,12 @@ import { Navbar, Nav, Container } from 'react-bootstrap';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from './contexts/ThemeContext.jsx';
-import {setDarkModePreference, setLanguagePreference, setNotificationPreference} from "../data/apiManager.js";
+import {
+    setDarkModePreference,
+    setLanguagePreference,
+    setNotificationPreference,
+    updatePresence
+} from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
 
@@ -71,9 +76,24 @@ function BarreDeNavigation({ session, onLogout }) {
     }
 
     const handleClickLogout = () => {
+        const payloadOn = {
+            user_id: user.user.id,
+            estPresent: false,
+        };
+
+        updatePresence(user.user.id, payloadOn, user.token).then(r => console.log(r));
         onLogout();
         navigate('/');
     };
+
+    if (session != null) {
+        const payloadOn = {
+            user_id: user.user.id,
+            estPresent: true,
+        };
+
+        updatePresence(user.user.id, payloadOn, user.token).then(r => console.log(r));
+    }
 
     return (
         <Navbar className={`BardeNavigation ${theme}`}>

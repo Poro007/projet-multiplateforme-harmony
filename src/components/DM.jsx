@@ -6,7 +6,7 @@ import {
     getMessageByDmId,
     getDmsById,
     getOtherUserByDmId,
-    updatePresence, sendTyping
+    sendTyping, updatePresence
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -141,22 +141,18 @@ export default function Messenger() {
                 }
                 return;
             }
-
             case 'presence': {
-                const uid = payload.user_id;
-                const present = !!payload.estPresent;
+                const uid = event.user_id ?? event.userId;
+                const present = !!event.estPresent;
 
-                if (uid && uid !== currentUserId) {
-                    setUsers(prev =>
-                        prev.map(u =>
-                            u.id === uid ? { ...u, estOnline: present } : u
-                        )
-                    );
-                }
-                console.log('[presence]', payload);
+                setUsers(prev =>
+                    prev.map(u =>
+                        u.id === uid ? { ...u, estOnline: present } : u
+                    )
+                );
+                console.log("[WS presence handler]");
                 return;
             }
-
             case 'message': {
                 if (!selectedUserId) return;
 
@@ -283,16 +279,15 @@ export default function Messenger() {
         }
     };
 
+    /*
     // Présence
     useEffect(() => {
         if (!currentUserId || !channelName) return;
 
         // true
         const payloadOn = {
-            id: Date.now(),
             user_id: currentUserId,
             estPresent: true,
-            channel: channelName,
         };
 
         updatePresence(currentUserId, payloadOn, user.token)
@@ -300,14 +295,15 @@ export default function Messenger() {
         // false
         return () => {
             const payloadOff = {
-                ...payloadOn,
-                id: Date.now() + 1,
+                user_id: currentUserId,
                 estPresent: false,
             };
 
             updatePresence(currentUserId, payloadOff, user.token)
         };
     }, [currentUserId, channelName, user.token]);
+
+     */
 
     const typingTimeoutRef = useRef(null);
     const [isTyping, setIsTyping] = useState(false);

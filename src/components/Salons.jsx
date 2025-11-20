@@ -425,32 +425,6 @@ export default function Salons() {
         }
     };
 
-
-    useEffect(() => {
-        if (!userId || !salonChannelName) return;
-
-        // true
-        const payloadOn = {
-            id: Date.now(),
-            user_id: userId,
-            estPresent: true,
-            channel: salonChannelName,
-        };
-
-        updatePresence(userId, payloadOn, user.token)
-
-        // false
-        return () => {
-            const payloadOff = {
-                ...payloadOn,
-                id: Date.now() + 1,
-                estPresent: false,
-            };
-
-            updatePresence(userId, payloadOff, user.token)
-        };
-    }, [userId, salonChannelName, user.token]);
-
     const typingTimeoutRef = useRef(null);
     const [isTyping, setIsTyping] = useState(false);
 
