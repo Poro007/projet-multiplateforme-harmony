@@ -76,17 +76,20 @@ function BarreDeNavigation({ session, onLogout }) {
     }
 
     const handleClickLogout = () => {
-        const payloadOn = {
-            user_id: user.user.id,
-            estPresent: false,
-        };
+        if (user != null) {
+            const payloadOn = {
+                user_id: user.user.id,
+                estPresent: false,
+            };
 
-        updatePresence(user.user.id, payloadOn, user.token);
+            updatePresence(user.user.id, payloadOn, user.token);
+        }
+
         onLogout();
         navigate('/');
     };
 
-    if (session != null) {
+    if (session != null && user != null) {
         const payloadOn = {
             user_id: user.user.id,
             estPresent: true,

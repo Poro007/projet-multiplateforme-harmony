@@ -134,23 +134,19 @@ export default function Messenger() {
                 const fromId = payload.user_id ?? payload.userId;
                 const isTypingFlag = !!payload.isTyping;
 
-                console.log("[WS typing handler]", { fromId, isTypingFlag });
-
                 if (fromId && fromId !== currentUserId) {
                     setTypingUser(isTypingFlag ? fromId : null);
                 }
                 return;
             }
             case 'presence': {
-                const uid = event.user_id ?? event.userId;
-                const present = !!event.estPresent;
+                const uid = payload.user_id ?? payload.userId;
+                const present = !!payload.estPresent;
 
                 setUsers(prev =>
                     prev.map(u =>
-                        u.id === uid ? { ...u, estOnline: present } : u
-                    )
+                        String(u.id) === String(uid) ? { ...u, estOnline: present } : u                    )
                 );
-                console.log("[WS presence handler]");
                 return;
             }
             case 'message': {

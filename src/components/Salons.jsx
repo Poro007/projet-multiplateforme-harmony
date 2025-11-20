@@ -75,8 +75,6 @@ export default function Salons() {
                 const fromId = payload.user_id ?? payload.userId;
                 const isTypingFlag = !!payload.isTyping;
 
-                console.log("[WS typing handler]", { fromId, isTypingFlag });
-
                 if (fromId && fromId !== userId) {
                     setTypingUser(isTypingFlag ? fromId : null);
                 }
@@ -88,13 +86,14 @@ export default function Salons() {
                 const present = !!payload.estPresent;
 
                 if (uid && uid !== userId) {
-                    setUsers(prev =>
-                        prev.map(u =>
-                            u.id === uid ? { ...u, estOnline: present } : u
+                    setSalonMembers((prev) =>
+                        prev.map((u) =>
+                            String(u.id) === String(uid)
+                                ? { ...u, estOnline: present }
+                                : u
                         )
                     );
                 }
-                console.log('[presence]', payload);
                 return;
             }
 
