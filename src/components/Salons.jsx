@@ -12,7 +12,7 @@ import {
     getSalonsById,
     getSalonsByUser,
     getUserBySalon,
-    getSalonsPublicsNotMember, removeMemberFromSalon, updatePresence, sendTyping
+    getSalonsPublicsNotMember, removeMemberFromSalon, sendTyping
 } from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";

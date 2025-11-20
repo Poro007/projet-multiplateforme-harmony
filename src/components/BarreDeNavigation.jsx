@@ -81,7 +81,7 @@ function BarreDeNavigation({ session, onLogout }) {
             estPresent: false,
         };
 
-        updatePresence(user.user.id, payloadOn, user.token).then(r => console.log(r));
+        updatePresence(user.user.id, payloadOn, user.token);
         onLogout();
         navigate('/');
     };
@@ -92,7 +92,7 @@ function BarreDeNavigation({ session, onLogout }) {
             estPresent: true,
         };
 
-        updatePresence(user.user.id, payloadOn, user.token).then(r => console.log(r));
+        updatePresence(user.user.id, payloadOn, user.token);
     }
 
     return (

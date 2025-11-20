@@ -6,7 +6,7 @@ import {
     getMessageByDmId,
     getDmsById,
     getOtherUserByDmId,
-    sendTyping, updatePresence
+    sendTyping,
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -278,32 +278,6 @@ export default function Messenger() {
             }
         }
     };
-
-    /*
-    // Présence
-    useEffect(() => {
-        if (!currentUserId || !channelName) return;
-
-        // true
-        const payloadOn = {
-            user_id: currentUserId,
-            estPresent: true,
-        };
-
-        updatePresence(currentUserId, payloadOn, user.token)
-
-        // false
-        return () => {
-            const payloadOff = {
-                user_id: currentUserId,
-                estPresent: false,
-            };
-
-            updatePresence(currentUserId, payloadOff, user.token)
-        };
-    }, [currentUserId, channelName, user.token]);
-
-     */
 
     const typingTimeoutRef = useRef(null);
     const [isTyping, setIsTyping] = useState(false);
