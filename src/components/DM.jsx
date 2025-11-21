@@ -6,7 +6,7 @@ import {
     getMessageByDmId,
     getDmsById,
     getOtherUserByDmId,
-    updatePresence, sendTyping
+    sendTyping,
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -134,29 +134,21 @@ export default function Messenger() {
                 const fromId = payload.user_id ?? payload.userId;
                 const isTypingFlag = !!payload.isTyping;
 
-                console.log("[WS typing handler]", { fromId, isTypingFlag });
-
                 if (fromId && fromId !== currentUserId) {
                     setTypingUser(isTypingFlag ? fromId : null);
                 }
                 return;
             }
-
             case 'presence': {
-                const uid = payload.user_id;
+                const uid = payload.user_id ?? payload.userId;
                 const present = !!payload.estPresent;
 
-                if (uid && uid !== currentUserId) {
-                    setUsers(prev =>
-                        prev.map(u =>
-                            u.id === uid ? { ...u, estOnline: present } : u
-                        )
-                    );
-                }
-                console.log('[presence]', payload);
+                setUsers(prev =>
+                    prev.map(u =>
+                        String(u.id) === String(uid) ? { ...u, estOnline: present } : u                    )
+                );
                 return;
             }
-
             case 'message': {
                 if (!selectedUserId) return;
 
@@ -283,32 +275,6 @@ export default function Messenger() {
         }
     };
 
-    // Présence
-    useEffect(() => {
-        if (!currentUserId || !channelName) return;
-
-        // true
-        const payloadOn = {
-            id: Date.now(),
-            user_id: currentUserId,
-            estPresent: true,
-            channel: channelName,
-        };
-
-        updatePresence(currentUserId, payloadOn, user.token)
-
-        // false
-        return () => {
-            const payloadOff = {
-                ...payloadOn,
-                id: Date.now() + 1,
-                estPresent: false,
-            };
-
-            updatePresence(currentUserId, payloadOff, user.token)
-        };
-    }, [currentUserId, channelName, user.token]);
-
     const typingTimeoutRef = useRef(null);
     const [isTyping, setIsTyping] = useState(false);
 
@@ -340,15 +306,6 @@ export default function Messenger() {
                         }}
                         onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
-                        <span
-                            style={{
-                                width: "10px",
-                                height: "10px",
-                                borderRadius: "50%",
-                                backgroundColor: dm.otherUser.estOnline ? "green" : "gray",
-                                display: "inline-block",
-                            }}
-                        />
                         <div>
                             <div>{dm.otherUser.name}</div>
                             <div style={{fontSize: "0.8rem", color: "gray"}}>

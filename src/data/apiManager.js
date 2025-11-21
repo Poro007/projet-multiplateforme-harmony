@@ -321,7 +321,7 @@ export async function getDmEntreUsers (user_id1, user_id2, token) {
 }
 
 export async function updatePresence(userId, payload, token) {
-    return axios.patch(`${apiBaseUrl}/user/${userId}/presence`, payload, {
+    return axios.post(`${apiBaseUrl}/user/${userId}/presence`, payload, {
         headers: {Authorization: `Bearer ${token}`}
     })
         .then((response) => response.data);
