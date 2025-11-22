@@ -11,6 +11,9 @@ import React from "react";
  * @constructor
  */
 export default function SalonHeader({ salonActif, uactif, userId, t, leaveSalon }) {
+
+    console.log("id pour le lint :", userId);
+
     // support both `salonActif` (object) and `uactif` (object or id)
     const salon =
         salonActif ||

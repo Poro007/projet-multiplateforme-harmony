@@ -28,6 +28,7 @@ export function useChannel(channelName, onEvent, events = [".presence.updated", 
             console.info("[WS] listen", ev, "on", channelName);
             const cb = (payload) => {
                 console.info(`[WS] EVENT '${ev}' @ ${channelName}:`, payload);
+                // eslint-disable-next-line @typescript-eslint/no-unused-expressions
                 handlerRef.current && handlerRef.current(payload, { event: ev, channel: channelName });
             };
             chan.listen(ev, cb);
