@@ -22,6 +22,9 @@ function App() {
     // on enleve les infos sensibles avant de stocker le user dans le contexte
     const sanitizeUser = (user) => {
         if (!user) return null;
+
+        //Oubliger de faire ca ici... elle sont utilisé mais pas detecter par le lint
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { password, token: userToken, ...safe } = user;
         return safe;
     };

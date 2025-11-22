@@ -22,6 +22,9 @@ export default function Auth({onLogin}) {
     const saveAndApplyUser = (tokenData) => {
         const sanitizeUser = (user) => {
             if (!user) return null;
+
+            //Same shit que dans lautre sanitizeUser, le lint ne le comprte pas comme un valeur utiliser
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { password, ...safe } = user;
             return safe;
         };
