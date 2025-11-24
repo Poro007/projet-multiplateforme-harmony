@@ -10,12 +10,43 @@ import {
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
+import EncodeMessage from "../security/Encoding.js";
+import forge from "node-forge";
 
 /**
  * Composant Messenger pour la gestion des messages directs entre utilisateurs.
  * @returns {JSX.Element}
  * @constructor
  */
+
+const aesKey = "a8f4c92e17bd5031";
+const iv     = "3d91b7e2fa44608c";
+
+const isProbablyBase64 = (str) => {
+    if (typeof str !== "string") return false;
+    if (str.length % 4 !== 0) return false;
+    return /^[A-Za-z0-9+/]+={0,2}$/.test(str);
+};
+
+function decodeMessage(content) {
+    if (isProbablyBase64(content)) {
+        try {
+            const encryptedBytes = forge.util.decode64(content);
+            const decipher = forge.cipher.createDecipher("AES-CBC", aesKey);
+            decipher.start({ iv });
+            decipher.update(forge.util.createBuffer(encryptedBytes));
+            const success = decipher.finish();
+            if (success) {
+                return decipher.output.toString("utf8");
+            }
+        } catch (e) {
+            console.warn("Impossible de déchiffrer :", e);
+        }
+    }
+    return content;
+}
+
+
 export default function Messenger() {
     const {t} = useTranslation();
 
@@ -205,7 +236,7 @@ export default function Messenger() {
                 dm_id: channelId,
                 salon_id: null,
                 user_id: currentUserId,
-                contenu: msgText,
+                contenu: EncodeMessage(msgText),
             }, user.token);
             console.info("[Client] message créé");
 
@@ -257,7 +288,7 @@ export default function Messenger() {
                     dm_id: message.dm_id,
                     salon_id: null,
                     user_id: currentUserId,
-                    contenu: message.content,
+                    contenu: EncodeMessage(message.content),
                     channel_id: channelId,
                 }, user.token);
 
@@ -322,38 +353,41 @@ export default function Messenger() {
                 </header>
 
                 <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
-                    {currentDMView.messages.map(m => (
-                        <div
-                            key={m.id}
-                            style={{
-                                display: "flex",
-                                justifyContent: m.userId === currentUserId ? "flex-end" : "flex-start",
-                                marginBottom: "0.5rem",
-                            }}
-                        >
+                    {currentDMView.messages.map(m => {
+                        const decoded = decodeMessage(m.content);
+                        return (
                             <div
+                                key={m.id}
                                 style={{
-                                    border: "1px solid #ccc",
-                                    borderRadius: "10px",
-                                    padding: "0.5rem 1rem",
-                                    maxWidth: "60%",
+                                    display: "flex",
+                                    justifyContent: m.userId === currentUserId ? "flex-end" : "flex-start",
+                                    marginBottom: "0.5rem",
                                 }}
                             >
-                                {m.content}
-                                <div style={{fontSize: "0.7rem", color: "gray", textAlign: "right"}}>{m.date}</div>
+                                <div
+                                    style={{
+                                        border: "1px solid #ccc",
+                                        borderRadius: "10px",
+                                        padding: "0.5rem 1rem",
+                                        maxWidth: "60%",
+                                    }}
+                                >
+                                    {decoded}
+                                    <div style={{fontSize: "0.7rem", color: "gray", textAlign: "right"}}>
+                                        {m.date}
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                     <div ref={messagesEndRef}/>
 
-                    {typingUser &&
-                        String(typingUser) === String(selectedUserId) && (
-                            <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
-                                {getUserById(typingUser)?.name} {t("enTraitDeTaper")}
-                            </div>
-                        )}
+                    {typingUser && String(typingUser) === String(selectedUserId) && (
+                        <div style={{padding: "0.5rem 1rem", color: "gray"}}>
+                            {getUserById(typingUser)?.name} {t("enTraitDeTaper")}
+                        </div>
+                    )}
                 </div>
-
 
 
                 <div style={{display: "flex", borderTop: "1px solid #ccc", padding: "0.5rem"}}>
@@ -401,3 +435,5 @@ export default function Messenger() {
         </div>
     );
 }
+
+

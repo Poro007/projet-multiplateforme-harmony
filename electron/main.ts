@@ -1,4 +1,6 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
+import forge from "node-forge";
+import fs from "fs";
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -64,5 +66,21 @@ app.on('activate', () => {
     createWindow()
   }
 })
+
+ipcMain.handle("generate-keys", async () => {
+  const { pki } = forge;
+
+  // Génération RSA
+  const keys = pki.rsa.generateKeyPair(2048);
+
+  const publicPem = pki.publicKeyToPem(keys.publicKey);
+  const privatePem = pki.privateKeyToPem(keys.privateKey);
+
+  const privateKeyPath = path.join(app.getPath("userData"), "private_key.pem");
+
+  fs.writeFileSync(privateKeyPath, privatePem, { encoding: "utf8" });
+
+  return publicPem;
+});
 
 app.whenReady().then(createWindow)

@@ -1,5 +1,6 @@
 import { ipcRenderer, contextBridge } from 'electron'
 
+console.log("[PRELOAD] chargé !");
 // --------- Expose some API to the Renderer process ---------
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(...args: Parameters<typeof ipcRenderer.on>) {
@@ -22,3 +23,8 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
   // You can expose other APTs you need here.
   // ...
 })
+
+contextBridge.exposeInMainWorld("cryptoAPI", {
+  generateKeys: () => ipcRenderer.invoke("generate-keys"),
+  decryptMessage: (data: never) => ipcRenderer.invoke("decrypt-message", data)
+});

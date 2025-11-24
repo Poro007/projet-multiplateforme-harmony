@@ -1,5 +1,6 @@
 "use strict";
 const electron = require("electron");
+console.log("[PRELOAD] chargé !");
 electron.contextBridge.exposeInMainWorld("ipcRenderer", {
   on(...args) {
     const [channel, listener] = args;
@@ -19,4 +20,8 @@ electron.contextBridge.exposeInMainWorld("ipcRenderer", {
   }
   // You can expose other APTs you need here.
   // ...
+});
+electron.contextBridge.exposeInMainWorld("cryptoAPI", {
+  generateKeys: () => electron.ipcRenderer.invoke("generate-keys"),
+  decryptMessage: (data) => electron.ipcRenderer.invoke("decrypt-message", data)
 });

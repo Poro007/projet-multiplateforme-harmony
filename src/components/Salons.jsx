@@ -18,6 +18,8 @@ import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
 import {useChannel} from "../data/useDmChannel.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
+import forge from "node-forge";
+import EncodeMessage from "../security/Encoding.js";
 
 /**
  * Composant principal pour la gestion des salons de discussion.
@@ -380,19 +382,20 @@ export default function Salons() {
     const sendSalonMessage = async (text) => {
         if (!text.trim() || !activeSalonId) return;
 
+        // Envoi du message
         if (isOnline) {
             await createMessage({
                 dm_id: null,
                 salon_id: activeSalonId,
                 user_id: userId,
-                contenu: text,
+                contenu: EncodeMessage(text),
             }, user.token);
             console.info("[Client] message créé");
             setText("");
         } else {
             const offlineMessage = {
                 salon_id: activeSalonId,
-                content: text,
+                content: EncodeMessage(text),
             };
 
             listeMessageOffline.current.push(offlineMessage);
@@ -423,6 +426,8 @@ export default function Salons() {
             }
         }
     };
+
+    // Decrypter messagesBySalon quelques part avant de les envoyer au SalonsMessages
 
     const typingTimeoutRef = useRef(null);
     const [isTyping, setIsTyping] = useState(false);

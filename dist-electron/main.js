@@ -1,6 +1,9 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, ipcMain } from "electron";
+import require$$4 from "crypto";
+import fs from "fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import forge from "node-forge";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 process.env.APP_ROOT = path.join(__dirname, "..");
 const VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
@@ -36,6 +39,15 @@ app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) {
     createWindow();
   }
+});
+ipcMain.handle("generate-keys", async () => {
+  const { pki: pki2 } = forge;
+  const keys = pki2.rsa.generateKeyPair(2048);
+  const publicPem = pki2.publicKeyToPem(keys.publicKey);
+  const privatePem = pki2.privateKeyToPem(keys.privateKey);
+  const privateKeyPath = path.join(app.getPath("userData"), "private_key.pem");
+  fs.writeFileSync(privateKeyPath, privatePem, { encoding: "utf8" });
+  return publicPem;
 });
 app.whenReady().then(createWindow);
 export {
