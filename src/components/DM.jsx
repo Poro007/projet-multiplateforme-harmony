@@ -155,6 +155,8 @@ export default function Messenger() {
                 const serverId = payload.id ?? null;
                 if (serverId) seenIdsRef.current.add(serverId);
 
+                console.log(payload.publicKey)
+
                 const newMsg = {
                     id: serverId ?? Date.now(),
                     userId: payload.user_id ?? payload.userId,
@@ -206,6 +208,7 @@ export default function Messenger() {
                 salon_id: null,
                 user_id: currentUserId,
                 contenu: msgText,
+                publicKey: "abcdefghijklmnopqrst"
             }, user.token);
             console.info("[Client] message créé");
 
@@ -259,6 +262,7 @@ export default function Messenger() {
                     user_id: currentUserId,
                     contenu: message.content,
                     channel_id: channelId,
+                    publicKey: "abcdefghijklmnopqrst"
                 }, user.token);
 
                 //log pour être sur que ca marche
