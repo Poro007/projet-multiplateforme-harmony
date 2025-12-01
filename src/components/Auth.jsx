@@ -5,6 +5,7 @@ import {useTranslation} from "react-i18next";
 import axios from "axios";
 import {UserContext} from "./contexts/UserContext.js";
 import {useTheme} from "./contexts/ThemeContext.jsx";
+import {getOrCreateKeys} from "../data/useDmKeys.js";
 
 /**
  * Composant de gestion de l'authentification (connexion / création de compte).
@@ -62,7 +63,10 @@ export default function Auth({onLogin}) {
             saveAndApplyUser(tokenRes.data);
 
             onLogin(tokenRes.data.user || tokenRes.data);
+            await getOrCreateKeys(password, tokenRes.data.user.id, tokenRes.data.token);
             navigate("/");
+            console.log(window.localStorage.getItem("publicKey"));
+            console.log(window.localStorage.getItem("privateKey"));
         } catch (err) {
             // Si l'utilisateur n'existe pas ou credentials invalides, on tente de créer le user puis récupérer le token
             const status = err?.response?.status;
