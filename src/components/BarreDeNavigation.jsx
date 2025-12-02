@@ -86,6 +86,8 @@ function BarreDeNavigation({ session, onLogout }) {
         }
 
         onLogout();
+        localStorage.removeItem("publicKey");
+        localStorage.removeItem("privateKey");
         navigate('/');
     };
 
