@@ -55,10 +55,10 @@ async function getPublicKey(userId, token, password) {
         const result = await axios.get(`https://definitelynotharmony.dev/api/keys/${userId}`, {
             headers: {Authorization: `Bearer ${token}`},
         });
-        console.log(result);
+        //console.log(result);
         window.localStorage.setItem('publicKey', result.data.data.public_key);
         //on nde devrais pas faire ca.
-        //window.localStorage.setItem('publicKeyId', result.data.data.id);
+        window.localStorage.setItem('publicKeyId', result.data.data.id);
 
         const privateKeyResult = await axios.get(`https://definitelynotharmony.dev/api/privateKeys/${userId}`, {
             headers: {Authorization: `Bearer ${token}`}
