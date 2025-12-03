@@ -3,6 +3,15 @@ import {TAGS} from "../utils/tags.js";
 import {getTagsByMessageId, updateTag, createTags, destroyTag} from "../../data/apiManager.js";
 import {useTranslation} from "react-i18next";
 
+/**
+ * Composant affichant un message avec la possibilité de lui associer une étiquette (tag).
+ * @param message message
+ * @param token token d'authentification
+ * @param isCurrentUser indique si le message appartient à l'utilisateur courant
+ * @param filterTag étiquette de filtre (optionnel)
+ * @returns {JSX.Element|null}
+ * @constructor
+ */
 function MessageWithTag({message, token, isCurrentUser, filterTag}) {
     const [currentTag, setCurrentTag] = useState(null);
 
@@ -17,7 +26,7 @@ function MessageWithTag({message, token, isCurrentUser, filterTag}) {
                     setCurrentTag(tags.data[0].tag_name);
                 }
             } catch {
-                // Ignore errors for messages without tags
+                // Ignore pcq c'Est call a chaque fois qu'il y a pas de tag
             }
         };
 
@@ -46,7 +55,6 @@ function MessageWithTag({message, token, isCurrentUser, filterTag}) {
 
     const {t} = useTranslation();
 
-    // Skip rendering if the filterTag is set and doesn't match the current tag
     if (filterTag && currentTag !== filterTag) {
         return null;
     }
