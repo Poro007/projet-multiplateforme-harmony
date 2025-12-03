@@ -15,6 +15,9 @@ export default function Auth({onLogin}) {
     const [pseudo, setPseudo] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [showChallenge, setShowChallenge] = useState(false);
+    const [challenge, setChallenge] = useState(null);
+
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
     const { setUser } = useContext(UserContext);
@@ -44,13 +47,96 @@ export default function Auth({onLogin}) {
         return stored;
     };
 
-    const handleSubmit = async (e) => {
+    // Genere un challenge mathematique random (MFA)
+    const generateMathChallenge = () => {
+        const a = Math.floor(Math.random() * 10) + 1;
+        const b = Math.floor(Math.random() * 10) + 1;
+        const operators = ["+", "-", "*"];
+        const op = operators[Math.floor(Math.random() * operators.length)];
+
+        let answer;
+        switch (op) {
+            case "+": answer = a + b; break;
+            case "-": answer = a - b; break;
+            case "*": answer = a * b; break;
+        }
+
+        return { question: `${a} ${op} ${b}`, answer };
+    };
+
+    // Crée le modal du challenge
+    const MathChallengeModal = ({ question, onSubmit, onCancel }) => {
+        const [answer, setAnswer] = useState("");
+
+        const handleSubmit = (e) => {
+            e.preventDefault();
+            onSubmit(Number(answer));
+        };
+
+        return (
+            <div className="challenge-modal">
+                <div className="challenge-container">
+                    <h3>Résolvez le challenge</h3>
+                    <p>{question}</p>
+                    <form onSubmit={handleSubmit}>
+                        <input
+                            type="number"
+                            value={answer}
+                            onChange={(e) => setAnswer(e.target.value)}
+                            autoFocus
+                            style={{ width: '80%', padding: '0.5rem', marginBottom: '1rem' }}
+                        />
+                        <div>
+                            <button type="submit" style={{ marginRight: '0.5rem' }}>Valider</button>
+                            <button type="button" onClick={onCancel}>Annuler</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        );
+    };
+
+    const handleSubmit = (e) => {
         e.preventDefault();
 
         if (!pseudo.trim() || !password.trim()) {
             setError(t("erreurConnexion"));
             return;
         }
+
+        // longueur
+        if (password.length < 5) {
+            setError(t("erreurLongueur"));
+            return;
+        }
+
+        // majuscule
+        if (!/[A-Z]/.test(password)) {
+            setError(t("erreurMajuscule"));
+            return;
+        }
+
+        // chiffre
+        if (!/[0-9]/.test(password)) {
+            setError(t("erreurChiffre"));
+            return;
+        }
+
+        // Génération du challenge
+        setChallenge(generateMathChallenge());
+        setShowChallenge(true);
+    };
+
+    const handleChallengeSubmit = async (userAnswer) => {
+        if (userAnswer !== challenge.answer) {
+            setError("Réponse incorrecte au challenge mathématique !");
+            setShowChallenge(false);
+            return;
+        }
+
+
+        setShowChallenge(false);
+        setError("");
 
         try {
             // Tentative de connexion
@@ -118,6 +204,14 @@ export default function Auth({onLogin}) {
                 <button type="submit">{t('seConnecter')}</button>
             </form>
             {error && <p style={{color: "red"}}>{error}</p>}
+
+            {showChallenge && challenge && (
+                <MathChallengeModal
+                    question={challenge.question}
+                    onSubmit={handleChallengeSubmit}
+                    onCancel={() => setShowChallenge(false)}
+                />
+            )}
         </div>
-    )
+    );
 }
