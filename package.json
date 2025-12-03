@@ -15,7 +15,7 @@
     "make": "electron-forge make"
   },
   "dependencies": {
-    "@sentry/react": "^10.25.0",
+    "@sentry/react": "^10.27.0",
     "axios": "^1.12.2",
     "bootstrap": "^5.3.8",
     "electron-squirrel-startup": "^1.0.1",
