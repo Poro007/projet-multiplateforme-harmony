@@ -42,5 +42,14 @@
   "notifications_on" : "Notifications On",
   "notifications_off" : "Notifications Off",
   "connectionPerdue" : "Connection lost. Your messages will be sent when the connection is restored.",
-  "connectionRetour" : "Connection restored. Your messages have been sent."
+  "connectionRetour" : "Connection restored. Your messages have been sent.",
+  "amis": "Friends",
+  "mesAmis": "My Friends",
+  "aucunAmi": "No friends at the moment",
+  "demandeAmi": "Friend requests",
+  "aucuneDemande": "No pending requests.",
+  "accepter": "Accept",
+  "refuser": "Decline",
+  "ajouterAmi": "Add a friend",
+  "selectUtilisateur": "Select a user"
 }

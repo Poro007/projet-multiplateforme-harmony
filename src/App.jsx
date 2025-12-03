@@ -6,6 +6,7 @@ import BarreDeNavigation from './components/BarreDeNavigation';
 import Salons from './components/Salons';
 import Auth from './components/Auth';
 import Profil from './components/Profil';
+import Friends from './components/Friends';
 import {useState} from "react";
 import RouteConnecte from './components/RouteConnecte';
 import React, {useEffect} from 'react';
@@ -100,6 +101,14 @@ function App() {
                                         element={
                                             <RouteConnecte session={session}>
                                                 {<DM/>}
+                                            </RouteConnecte>
+                                        }
+                                    />
+                                    <Route
+                                        path="amis"
+                                        element={
+                                            <RouteConnecte session={session}>
+                                                <Friends user={session?.user} />
                                             </RouteConnecte>
                                         }
                                     />
