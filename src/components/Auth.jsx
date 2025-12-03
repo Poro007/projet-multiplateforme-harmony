@@ -66,7 +66,8 @@ export default function Auth({onLogin}) {
             await getOrCreateKeys(password, tokenRes.data.user.id, tokenRes.data.token);
             navigate("/");
             console.log(window.localStorage.getItem("publicKey"));
-            console.log(window.localStorage.getItem("privateKey"));
+            // a ne pas faire lol
+            //console.log(window.localStorage.getItem("privateKey"));
         } catch (err) {
             // Si l'utilisateur n'existe pas ou credentials invalides, on tente de créer le user puis récupérer le token
             const status = err?.response?.status;
