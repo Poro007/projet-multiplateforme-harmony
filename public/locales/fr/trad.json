@@ -47,5 +47,6 @@
   "connectionPerdue": "Connexion perdue. vos messages serons envoyer lorsque la connexion sera rétablie.",
   "connectionRetour": "Connexion rétablie. Vos messages ont été envoyés.",
   "no_tag_selected": "Aucun tag",
-  "select_a_tag": "-- sélectionner un tag --"
+  "select_a_tag": "-- sélectionner un tag --",
+  "save": "Sauvegarder"
 }

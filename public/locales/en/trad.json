@@ -47,5 +47,6 @@
   "connectionPerdue" : "Connection lost. Your messages will be sent when the connection is restored.",
   "connectionRetour" : "Connection restored. Your messages have been sent.",
   "no_tag_selected" : "No tag",
-  "select_a_tag" : "-- select a tag --"
+  "select_a_tag" : "-- select a tag --",
+  "save": "Save"
 }
