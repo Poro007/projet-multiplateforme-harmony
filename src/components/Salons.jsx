@@ -12,7 +12,7 @@ import {
     getSalonsById,
     getSalonsByUser,
     getUserBySalon,
-    getSalonsPublicsNotMember, removeMemberFromSalon, updatePresence, sendTyping
+    getSalonsPublicsNotMember, removeMemberFromSalon, sendTyping
 } from "../data/apiManager.js";
 import {useContext} from "react";
 import {UserContext} from "./contexts/UserContext.js";
@@ -75,8 +75,6 @@ export default function Salons() {
                 const fromId = payload.user_id ?? payload.userId;
                 const isTypingFlag = !!payload.isTyping;
 
-                console.log("[WS typing handler]", { fromId, isTypingFlag });
-
                 if (fromId && fromId !== userId) {
                     setTypingUser(isTypingFlag ? fromId : null);
                 }
@@ -88,13 +86,14 @@ export default function Salons() {
                 const present = !!payload.estPresent;
 
                 if (uid && uid !== userId) {
-                    setUsers(prev =>
-                        prev.map(u =>
-                            u.id === uid ? { ...u, estOnline: present } : u
+                    setSalonMembers((prev) =>
+                        prev.map((u) =>
+                            String(u.id) === String(uid)
+                                ? { ...u, estOnline: present }
+                                : u
                         )
                     );
                 }
-                console.log('[presence]', payload);
                 return;
             }
 
@@ -104,6 +103,7 @@ export default function Salons() {
                     user_id,
                     contenu,
                     salon_id,
+                    date,
                 } = payload;
 
                 // Anti-doublon
@@ -114,7 +114,7 @@ export default function Salons() {
                     id: id ?? Date.now(),
                     userId: user_id,
                     content: contenu ?? "",
-                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                    date: new Date(date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     salonId: salon_id,
                 };
 
@@ -423,32 +423,6 @@ export default function Salons() {
             }
         }
     };
-
-
-    useEffect(() => {
-        if (!userId || !salonChannelName) return;
-
-        // true
-        const payloadOn = {
-            id: Date.now(),
-            user_id: userId,
-            estPresent: true,
-            channel: salonChannelName,
-        };
-
-        updatePresence(userId, payloadOn, user.token)
-
-        // false
-        return () => {
-            const payloadOff = {
-                ...payloadOn,
-                id: Date.now() + 1,
-                estPresent: false,
-            };
-
-            updatePresence(userId, payloadOff, user.token)
-        };
-    }, [userId, salonChannelName, user.token]);
 
     const typingTimeoutRef = useRef(null);
     const [isTyping, setIsTyping] = useState(false);

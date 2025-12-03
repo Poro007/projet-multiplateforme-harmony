@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef } from "react";
 
 /**
  * Retourne une couleur hexadécimale basée sur une chaîne de caractères donnée.
@@ -20,7 +20,6 @@ function getColorFromString(str) {
 export default function SalonsMessages({
                                            messages = [],
                                            salonMembers = [],
-                                           typingUser,
                                        }) {
     const messagesEndRef = useRef(null);
 

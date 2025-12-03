@@ -1,15 +1,17 @@
 import {useState, useEffect, useRef, useMemo, useContext} from "react";
 import {useTranslation} from "react-i18next";
-import { useChannel } from "../data/useDmChannel";
+import {useChannel} from "../data/useDmChannel";
 import {
     createMessage,
     getMessageByDmId,
     getDmsById,
     getOtherUserByDmId,
-    updatePresence, sendTyping
+    sendTyping, getOtherUserPublicKey, createMessageDoublons,
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
+import encryptMessage from "../data/useEncryptMessage.js";
+import decryptMessage from "../data/useDecryptMessage.js";
 
 /**
  * Composant Messenger pour la gestion des messages directs entre utilisateurs.
@@ -33,11 +35,10 @@ export default function Messenger() {
     // array que je vais utiliser pour stocker les messages qui envoyés en offline.
     const listeMessageOffline = useRef([]);
 
-
+    const personnalPublicKey = window.localStorage.getItem("publicKey")
     const seenIdsRef = useRef(new Set());
 
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
-
 
 
     // Traite les messages offline lors de la reconnexion
@@ -58,23 +59,26 @@ export default function Messenger() {
                 const dms = toArray(rawDms);
                 const dataUsers = await getOtherUserByDmId(currentUserId, user.token);
                 setUsers(toArray(dataUsers))
-
+                console.log("public key id : ", window.localStorage.getItem("publicKeyId"))
                 const convs = await Promise.all(
                     dms.map(async (dm) => {
-                        const rawMsgs = await getMessageByDmId(dm.id, user.token);   // GET /messages/{dmId}/message
+                        const rawMsgs = await getMessageByDmId(dm.id, user.token, window.localStorage.getItem("publicKeyId")); // GET /messages/{dmId}/message
                         const msgs = toArray(rawMsgs);
                         return {
                             id: dm.id,
                             userId1: dm.user_id1,
                             userId2: dm.user_id2,
                             dm_id: dm.id,
-                            messages: msgs.map((m) => ({
-                                id: m.id,
-                                userId: m.user_id,
-                                content: m.contenu,
-                                date: new Date(m.date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-                                dm_id: dm.id,
-                            })),
+                            messages: msgs.map((m) => {
+                                const decryptedContent = decryptMessage(m.contenu); // Decrypt the message content
+                                return {
+                                    id: m.id,
+                                    userId: m.user_id,
+                                    content: decryptedContent || "[Unable to decrypt message]", // Fallback if decryption fails
+                                    date: new Date(m.date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                                    dm_id: dm.id,
+                                };
+                            }),
                         };
                     })
                 );
@@ -134,40 +138,40 @@ export default function Messenger() {
                 const fromId = payload.user_id ?? payload.userId;
                 const isTypingFlag = !!payload.isTyping;
 
-                console.log("[WS typing handler]", { fromId, isTypingFlag });
-
                 if (fromId && fromId !== currentUserId) {
                     setTypingUser(isTypingFlag ? fromId : null);
                 }
                 return;
             }
-
             case 'presence': {
-                const uid = payload.user_id;
+                const uid = payload.user_id ?? payload.userId;
                 const present = !!payload.estPresent;
 
-                if (uid && uid !== currentUserId) {
-                    setUsers(prev =>
-                        prev.map(u =>
-                            u.id === uid ? { ...u, estOnline: present } : u
-                        )
-                    );
-                }
-                console.log('[presence]', payload);
+                setUsers(prev =>
+                    prev.map(u =>
+                        String(u.id) === String(uid) ? {...u, estOnline: present} : u)
+                );
                 return;
             }
-
             case 'message': {
                 if (!selectedUserId) return;
+
+                if (payload.public_key !== (window.localStorage.getItem("publicKey"))) {
+                    console.warn("Clé publique du message ne correspond pas à la clé locale. Message ignoré.");
+                    return;
+                }
 
                 const serverId = payload.id ?? null;
                 if (serverId) seenIdsRef.current.add(serverId);
 
+                console.log("public key recus par le payload : " , payload.public_key)
+                const decryptedContent = decryptMessage(payload.contenu);
+                console.log("message décrypté reçu:", decryptedContent);
                 const newMsg = {
                     id: serverId ?? Date.now(),
                     userId: payload.user_id ?? payload.userId,
-                    content: payload.contenu ?? payload.content ?? "",
-                    date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                    content: decryptedContent,
+                    date: new Date(payload.date).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                     userId1: currentUserId,
                     userId2: selectedUserId,
                     dm_id: payload.dm_id,
@@ -206,19 +210,86 @@ export default function Messenger() {
     // envoi message du client et réponse de l'api
     const sendMessage = async (msgText) => {
         if (!msgText.trim() || !selectedUserId) return;
+        console.log("création de message selectedUserId:", selectedUserId);
+
+        const otherUserPublicKey = await getOtherUserPublicKey(selectedUserId, user.token)
+
+        console.log("clé publique du receveur", otherUserPublicKey.data.public_key);
+
+        const messageEncrypt = encryptMessage(msgText, otherUserPublicKey.data.public_key);
+
+        console.log("message encrypté:", messageEncrypt);
 
         if (isOnline) {
-            // message client
-            await createMessage({
+            if (!msgText.trim() || !selectedUserId) return;
+
+            const newMsg = {
+                id: Date.now(), // Temporary ID
+                userId: currentUserId,
+                content: msgText, // Unencrypted content
+                date: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+                userId1: currentUserId,
+                userId2: selectedUserId,
                 dm_id: channelId,
-                salon_id: null,
-                user_id: currentUserId,
-                contenu: msgText,
-            }, user.token);
-            console.info("[Client] message créé");
+            };
 
-            setText("");
+            // Add the message to the local state
+            setDmConversations((prev) => {
+                const idx = prev.findIndex((dm) => dm.dm_id === channelId);
+                if (idx !== -1) {
+                    const copy = [...prev];
+                    copy[idx] = {
+                        ...copy[idx],
+                        messages: [...copy[idx].messages, newMsg],
+                    };
+                    return copy;
+                }
+                return [
+                    ...prev,
+                    {
+                        id: channelId,
+                        userId1: currentUserId,
+                        userId2: selectedUserId,
+                        messages: [newMsg],
+                    },
+                ];
+            });
 
+            // Send the message to the server
+            try {
+                const otherUserPublicKey = await getOtherUserPublicKey(selectedUserId, user.token);
+                const messageEncrypt = encryptMessage(msgText, otherUserPublicKey.data.public_key);
+
+                await createMessage({
+                    dm_id: channelId,
+                    salon_id: null,
+                    user_id: currentUserId,
+                    contenu: messageEncrypt,
+                    public_key: otherUserPublicKey.data.public_key,
+                }, user.token);
+
+                console.info("[Client] Message sent to server");
+
+                const userConnectedKey = await getOtherUserPublicKey(currentUserId, user.token)
+
+                console.log("clé publique perso:", userConnectedKey);
+                const messageRecrypt = encryptMessage(msgText, userConnectedKey.data.public_key);
+                // message doublon pour que le user qui envoie ai aussi son message dans sa bdd
+                await createMessageDoublons({
+                    dm_id: channelId,
+                    salon_id: null,
+                    user_id: currentUserId,
+                    contenu: messageRecrypt,
+                    public_key: userConnectedKey.data.public_key,
+                }, user.token)
+
+                setText("");
+
+            } catch (error) {
+                console.error("[Client] Error sending message:", error);
+            }
+
+            setText(""); // Clear the input field
             if (Notification.permission === "granted" && document.hidden) {
                 // envoyer notification si l'utilisateur a activé les notifications
                 if (user.user.get_notifications === true) {
@@ -247,7 +318,7 @@ export default function Messenger() {
         .map(dm => {
             const otherId = dm.userId1 === currentUserId ? dm.userId2 : dm.userId1;
             const otherUser = users.find(u => u.id === otherId);
-            return { ...dm, otherUser, lastMessage: dm.messages.at(-1)};
+            return {...dm, otherUser, lastMessage: dm.messages.at(-1)};
         })
         .filter(dm => dm.otherUser);
 
@@ -267,6 +338,7 @@ export default function Messenger() {
                     user_id: currentUserId,
                     contenu: message.content,
                     channel_id: channelId,
+                    publicKey: "abcdefghijklmnopqrst"
                 }, user.token);
 
                 //log pour être sur que ca marche
@@ -282,32 +354,6 @@ export default function Messenger() {
             }
         }
     };
-
-    // Présence
-    useEffect(() => {
-        if (!currentUserId || !channelName) return;
-
-        // true
-        const payloadOn = {
-            id: Date.now(),
-            user_id: currentUserId,
-            estPresent: true,
-            channel: channelName,
-        };
-
-        updatePresence(currentUserId, payloadOn, user.token)
-
-        // false
-        return () => {
-            const payloadOff = {
-                ...payloadOn,
-                id: Date.now() + 1,
-                estPresent: false,
-            };
-
-            updatePresence(currentUserId, payloadOff, user.token)
-        };
-    }, [currentUserId, channelName, user.token]);
 
     const typingTimeoutRef = useRef(null);
     const [isTyping, setIsTyping] = useState(false);
@@ -340,15 +386,6 @@ export default function Messenger() {
                         }}
                         onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
-                        <span
-                            style={{
-                                width: "10px",
-                                height: "10px",
-                                borderRadius: "50%",
-                                backgroundColor: dm.otherUser.estOnline ? "green" : "gray",
-                                display: "inline-block",
-                            }}
-                        />
                         <div>
                             <div>{dm.otherUser.name}</div>
                             <div style={{fontSize: "0.8rem", color: "gray"}}>
@@ -391,12 +428,11 @@ export default function Messenger() {
 
                     {typingUser &&
                         String(typingUser) === String(selectedUserId) && (
-                            <div style={{ padding: "0.5rem 1rem", color: "gray" }}>
+                            <div style={{padding: "0.5rem 1rem", color: "gray"}}>
                                 {getUserById(typingUser)?.name} {t("enTraitDeTaper")}
                             </div>
                         )}
                 </div>
-
 
 
                 <div style={{display: "flex", borderTop: "1px solid #ccc", padding: "0.5rem"}}>

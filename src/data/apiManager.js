@@ -209,6 +209,14 @@ export async function createMessage(message, token) {
         .then((response) => response.data);
 }
 
+export async function createMessageDoublons(message, token) {
+    console.log(message)
+    return axios.post(`${apiBaseUrl}/messages/double`, message, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
 /**
  * retourne les dms selon le id du user
  * @param userId
@@ -241,8 +249,9 @@ export async function getOtherUserByDmId(userId, token) {
  * @param token
  * @returns {Promise<axios.AxiosResponse<any>>}
  */
-export async function getMessageByDmId(dmId, token) {
-    return axios.get(`${apiBaseUrl}/messages/${dmId}/message`, {
+export async function getMessageByDmId(dmId, token, publicKey) {
+
+    return axios.get(`${apiBaseUrl}/messages/${dmId}/${publicKey}`, {
         headers: {Authorization: `Bearer ${token}`}
     })
         .then((response) => response.data);
@@ -321,7 +330,7 @@ export async function getDmEntreUsers (user_id1, user_id2, token) {
 }
 
 export async function updatePresence(userId, payload, token) {
-    return axios.patch(`${apiBaseUrl}/user/${userId}/presence`, payload, {
+    return axios.post(`${apiBaseUrl}/user/${userId}/presence`, payload, {
         headers: {Authorization: `Bearer ${token}`}
     })
         .then((response) => response.data);
@@ -329,6 +338,15 @@ export async function updatePresence(userId, payload, token) {
 
 export function sendTyping(dmId, payload, token) {
     return axios.post(`${apiBaseUrl}/dms/${dmId}/typing`, payload, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    })
+        .then((response) => response.data);
+}
+
+export function getOtherUserPublicKey(userId, token) {
+    return axios.get(`${apiBaseUrl}/keys/${userId}`, {
         headers: {
             Authorization: `Bearer ${token}`,
         },
