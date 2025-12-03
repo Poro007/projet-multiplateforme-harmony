@@ -65,6 +65,25 @@ button.dark {
   color: #f8f9fa;
 }
 
+.challenge-modal {
+  position: fixed;
+  top: 0; bottom: 0; left: 0; right: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.challenge-container {
+  background-color: #f8f9fa;
+  color: #212529;
+  padding: 2rem;
+  border-radius: 8px;
+  text-align: center;
+  width: 300px;
+}
+
 h1 {
   font-size: 3.2em;
   line-height: 1.1;
