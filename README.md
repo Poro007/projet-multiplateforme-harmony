@@ -16,6 +16,7 @@ notre cas, avec react et vite en supplément.
 - pusher-js
 - laravel-echo
 - axios
+- Rsa (messages) et Aes (clé privé) encryption pour la sécurité des messages
 
 ## PRÉREQUIS
 - NodeJS
@@ -31,6 +32,7 @@ notre cas, avec react et vite en supplément.
 3. Installer les dépendances du projet en utilisant la commande `npm install`.
 4. Configurer l'application backend (Laravel) en suivant les instructions dans son README.
 5. Démarrer l'application en utilisant la commande `npm run dev`.
+6. on doit créer les paires de clés rsa par electron pour que l'encryption fonctionne. on peut faire ca en ce connectaint au différent compte en prenant les infos dans le seeder. 
 
 ## BUILD
 Sera effectué pour le prochain contrôle → Fait
@@ -42,9 +44,13 @@ Changer de compte permet de voir qu'il y a bien une persistance des données.
 
 ## LIMITATIONS ET AMÉLIORATIONS FUTURES
 - L'application pourrait être plus belle, mais elle répond aux besoins de base.
-- Très lente par rapport à la version mobile.
-- Ajouter des fonctionnalités comme l'appel audio/vidéo.
 - Optimiser les performances de l'application.
+
+## BUG
+- l'encryption était inexistante au début de ce controle, elle est maintenant fonctionnelle mais pas optimale (coter expo en tout cas ca vas bien coter électron).
+
+ - Il est beaucoup trop long de créer les paires de clés rsa coter mobile, donc, on doit créer les clés avec l'application electron.
+ - il faut aussi ce connecter a chaque compte si on refresh les migration de la database, pour créer les clés rsa.
 
 #### Auteurs
 - Eddi Rousseau
