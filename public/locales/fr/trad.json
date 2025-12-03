@@ -22,6 +22,9 @@
   "pseudoUser": "Pseudo de l'utilisateur",
   "passWord": "Mot de passe",
   "erreurConnexion": "Erreur : Pseudo ou mot de passe incorrect",
+  "erreurMajuscule": "Le mot de passe doit contenir au moins une lettre majuscule.",
+  "erreurChiffre": "Le mot de passe doit contenir au moins un chiffre.",
+  "erreurLongueur": "Le mot de passe doit contenir au moins 5 caractères.",
   "membres": "Membres",
   "aucunUtilisateur": "Aucun utilisateur trouvé",
   "admin": "Panneau Admin",
@@ -51,5 +54,8 @@
   "accepter": "Accepter",
   "refuser": "Refuser",
   "ajouterAmi": "Ajouter un ami",
-  "selectUtilisateur": "Sélectionner un utilisateur"
+  "selectUtilisateur": "Sélectionner un utilisateur",
+  "no_tag_selected": "Aucun tag",
+  "select_a_tag": "-- sélectionner un tag --",
+  "save": "Sauvegarder"
 }

@@ -22,6 +22,9 @@
   "pseudoUser": "Username ",
   "passWord": "Password ",
   "erreurConnexion": "Error: Incorrect username or password ",
+  "erreurMajuscule": "The password must contain a capital letter.",
+  "erreurChiffre": "The password must contains at least one number.",
+  "erreurLongueur": "The password must contains at least 5 characters.",
   "membres": "Members ",
   "aucunUtilisateur": "No user found ",
   "admin": "Admin Panel",
@@ -51,5 +54,8 @@
   "accepter": "Accept",
   "refuser": "Decline",
   "ajouterAmi": "Add a friend",
-  "selectUtilisateur": "Select a user"
+  "selectUtilisateur": "Select a user",
+  "no_tag_selected" : "No tag",
+  "select_a_tag" : "-- select a tag --",
+  "save": "Save"
 }

@@ -345,11 +345,91 @@ export function sendTyping(dmId, payload, token) {
         .then((response) => response.data);
 }
 
+/**
+ * Récupère la clé publique d'un autre utilisateur.
+ * @param userId
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
 export function getOtherUserPublicKey(userId, token) {
     return axios.get(`${apiBaseUrl}/keys/${userId}`, {
         headers: {
             Authorization: `Bearer ${token}`,
         },
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * Crée un tag pour un message.
+ * @param tag_name
+ * @param message_id
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function createTags(tag_name,message_id, token) {
+    return axios.post(`${apiBaseUrl}/tags`, {tag_name : tag_name, message_id :message_id}, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * Récupère les tags d'un message par son ID.
+ * @param message_id
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function getTagsByMessageId(message_id, token) {
+    return axios.get(`${apiBaseUrl}/tags/${message_id}`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * Met à jour le nom d'un tag pour un message.
+ * @param message_id
+ * @param new_tag_name
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function updateTag(message_id, new_tag_name, token) {
+    return axios.put(`${apiBaseUrl}/tags/${message_id}`, {tag_name: new_tag_name}, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * Supprime un tag d'un message par son ID.
+ * @param message_id
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export function destroyTag(message_id, token) {
+    return axios.delete(`${apiBaseUrl}/tags/${message_id}`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+export async function setBackgroundDm(payload, token) {
+    return axios.post(`${apiBaseUrl}/backgroundDm/`, payload, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * retourne les dms selon le id du user
+ * @param dmId
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getBackgroundDm(dmId, token) {
+    return axios.get(`${apiBaseUrl}/backgroundDm/${dmId}`, {
+        headers: {Authorization: `Bearer ${token}`}
     })
         .then((response) => response.data);
 }
