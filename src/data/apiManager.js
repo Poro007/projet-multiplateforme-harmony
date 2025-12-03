@@ -413,3 +413,23 @@ export function destroyTag(message_id, token) {
     })
         .then((response) => response.data);
 }
+
+export async function setBackgroundDm(payload, token) {
+    return axios.post(`${apiBaseUrl}/backgroundDm/`, payload, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * retourne les dms selon le id du user
+ * @param dmId
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getBackgroundDm(dmId, token) {
+    return axios.get(`${apiBaseUrl}/backgroundDm/${dmId}`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
