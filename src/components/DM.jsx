@@ -12,6 +12,8 @@ import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
 import encryptMessage from "../data/useEncryptMessage.js";
 import decryptMessage from "../data/useDecryptMessage.js";
+import MessageWithTag from "./Shared/MessageWithTag.jsx";
+import {TAGS} from "./utils/tags.js";
 
 /**
  * Composant Messenger pour la gestion des messages directs entre utilisateurs.
@@ -164,7 +166,7 @@ export default function Messenger() {
                 const serverId = payload.id ?? null;
                 if (serverId) seenIdsRef.current.add(serverId);
 
-                console.log("public key recus par le payload : " , payload.public_key)
+                console.log("public key recus par le payload : ", payload.public_key)
                 const decryptedContent = decryptMessage(payload.contenu);
                 console.log("message décrypté reçu:", decryptedContent);
                 const newMsg = {
@@ -369,6 +371,9 @@ export default function Messenger() {
             .catch(err => console.warn('[typing] send failed', err));
     }
 
+    const [filterTag, setFilterTag] = useState("");
+
+
     return (
         <div style={{display: "flex", height: "100vh"}}>
             <aside style={{width: "250px", borderRight: "1px solid #ccc", padding: "1rem"}}>
@@ -397,32 +402,44 @@ export default function Messenger() {
             </aside>
 
             <main style={{flex: 1, display: "flex", flexDirection: "column"}}>
-                <header style={{padding: "1rem", borderBottom: "1px solid #ccc"}}>
-                    {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.estOnline ? "🟢" : "⚪"}
+                <header style={{
+                    padding: "1rem",
+                    borderBottom: "1px solid #ccc",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center"
+                }}>
+                    <div>
+                        {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.estOnline ? "🟢" : "⚪"}
+                    </div>
+                    <div>
+                        <select
+                            value={filterTag}
+                            onChange={(e) => setFilterTag(e.target.value)}
+                            style={{
+                                padding: "0.3rem",
+                                borderRadius: "4px",
+                            }}
+                        >
+                            <option value="">-- {t("select_a_tag")} --</option>
+                            {TAGS.map((tag) => (
+                                <option key={tag} value={tag}>
+                                    {tag}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </header>
 
                 <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
                     {currentDMView.messages.map(m => (
-                        <div
+                        <MessageWithTag
                             key={m.id}
-                            style={{
-                                display: "flex",
-                                justifyContent: m.userId === currentUserId ? "flex-end" : "flex-start",
-                                marginBottom: "0.5rem",
-                            }}
-                        >
-                            <div
-                                style={{
-                                    border: "1px solid #ccc",
-                                    borderRadius: "10px",
-                                    padding: "0.5rem 1rem",
-                                    maxWidth: "60%",
-                                }}
-                            >
-                                {m.content}
-                                <div style={{fontSize: "0.7rem", color: "gray", textAlign: "right"}}>{m.date}</div>
-                            </div>
-                        </div>
+                            message={m}
+                            token={user.token}
+                            isCurrentUser={m.userId === user.user.id}
+                            filterTag={filterTag}
+                        />
                     ))}
                     <div ref={messagesEndRef}/>
 
@@ -434,38 +451,26 @@ export default function Messenger() {
                         )}
                 </div>
 
-
                 <div style={{display: "flex", borderTop: "1px solid #ccc", padding: "0.5rem"}}>
                     <input
                         style={{flex: 1, padding: "0.5rem"}}
                         value={text}
-                        onChange={e => {
-                            const newText = e.target.value;
-                            setText(newText);
+                        onChange={(e) => {
+                            setText(e.target.value);
 
-                            const nowTyping = newText.trim().length > 0;
 
-                            if (nowTyping && !isTyping) {
+                            if (!isTyping) {
                                 setIsTyping(true);
                                 notifyTyping(true);
                             }
 
-                            if (!nowTyping && isTyping) {
+                            clearTimeout(typingTimeoutRef.current);
+                            typingTimeoutRef.current = setTimeout(() => {
                                 setIsTyping(false);
                                 notifyTyping(false);
-                            }
-
-                            if (typingTimeoutRef.current) {
-                                clearTimeout(typingTimeoutRef.current);
-                            }
-                            if (nowTyping) {
-                                typingTimeoutRef.current = setTimeout(() => {
-                                    setIsTyping(false);
-                                    notifyTyping(false);
-                                }, 3000);
-                            }
+                            }, 2000); // 2-second delay
                         }}
-                        onKeyDown={e => {
+                        onKeyDown={(e) => {
                             if (e.key === "Enter") {
                                 sendMessage(text);
                                 setIsTyping(false);
@@ -474,7 +479,16 @@ export default function Messenger() {
                         }}
                         placeholder={t('écrireMessage')}
                     />
-                    <button onClick={() => sendMessage(text)} style={{marginLeft: "0.5rem"}}>{t('send')}</button>
+                    <button
+                        onClick={() => {
+                            sendMessage(text);
+                            setIsTyping(false);
+                            notifyTyping(false);
+                        }}
+                        style={{marginLeft: "0.5rem"}}
+                    >
+                        {t('send')}
+                    </button>
                 </div>
             </main>
         </div>

@@ -22,6 +22,9 @@
   "pseudoUser": "Pseudo de l'utilisateur",
   "passWord": "Mot de passe",
   "erreurConnexion": "Erreur : Pseudo ou mot de passe incorrect",
+  "erreurMajuscule": "Le mot de passe doit contenir au moins une lettre majuscule.",
+  "erreurChiffre": "Le mot de passe doit contenir au moins un chiffre.",
+  "erreurLongueur": "Le mot de passe doit contenir au moins 5 caractères.",
   "membres": "Membres",
   "aucunUtilisateur": "Aucun utilisateur trouvé",
   "admin": "Panneau Admin",
@@ -41,6 +44,8 @@
   "CreerDmWindow": "Créer un DM avec ",
   "notifications_on": "Notifications Activées",
   "notifications_off": "Notifications Désactivées",
-  "connectionPerdue" : "Connexion perdue. vos messages serons envoyer lorsque la connexion sera rétablie.",
-  "connectionRetour" : "Connexion rétablie. Vos messages ont été envoyés."
+  "connectionPerdue": "Connexion perdue. vos messages serons envoyer lorsque la connexion sera rétablie.",
+  "connectionRetour": "Connexion rétablie. Vos messages ont été envoyés.",
+  "no_tag_selected": "Aucun tag",
+  "select_a_tag": "-- sélectionner un tag --"
 }

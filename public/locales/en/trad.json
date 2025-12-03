@@ -22,6 +22,9 @@
   "pseudoUser": "Username ",
   "passWord": "Password ",
   "erreurConnexion": "Error: Incorrect username or password ",
+  "erreurMajuscule": "The password must contain a capital letter.",
+  "erreurChiffre": "The password must contains at least one number.",
+  "erreurLongueur": "The password must contains at least 5 characters.",
   "membres": "Members ",
   "aucunUtilisateur": "No user found ",
   "admin": "Admin Panel",
@@ -42,5 +45,7 @@
   "notifications_on" : "Notifications On",
   "notifications_off" : "Notifications Off",
   "connectionPerdue" : "Connection lost. Your messages will be sent when the connection is restored.",
-  "connectionRetour" : "Connection restored. Your messages have been sent."
+  "connectionRetour" : "Connection restored. Your messages have been sent.",
+  "no_tag_selected" : "No tag",
+  "select_a_tag" : "-- select a tag --"
 }
