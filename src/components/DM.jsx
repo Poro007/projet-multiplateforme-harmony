@@ -7,6 +7,9 @@ import {
     getDmsById,
     getOtherUserByDmId,
     sendTyping, getOtherUserPublicKey, createMessageDoublons,
+    getBackgroundDm,
+    setBackgroundDm,
+    getUserProfilePicture,
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -39,6 +42,11 @@ export default function Messenger() {
 
     const personnalPublicKey = window.localStorage.getItem("publicKey")
     const seenIdsRef = useRef(new Set());
+
+    const [backgroundColor, setBackgroundColor] = useState("#ffffff");
+    const defaultBackground = "#ffffff";
+
+    const [profilePictures, setProfilePictures] = useState({});
 
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
 
@@ -128,6 +136,34 @@ export default function Messenger() {
 
     // Nom du channel ex. dm.1
     const channelName = channelId ? "dm." + channelId : null;
+
+    useEffect(() => {
+        if (!channelId) return;
+
+        let cancelled = false;
+
+        const fetchBackground = async () => {
+            try {
+                const bg = await getBackgroundDm(channelId, user.token);
+                console.log(bg);
+                const color = bg.data?.couleur ?? defaultBackground;
+                if (!cancelled) {
+                    setBackgroundColor(color);
+                }
+            } catch (err) {
+                console.error("[DM] Erreur chargement background:", err);
+                if (!cancelled) {
+                    setBackgroundColor(defaultBackground);
+                }
+            }
+        };
+
+        fetchBackground();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [channelId, user.token]);
 
     // abonnement au channel
     useChannel(channelName, (event) => {
@@ -373,24 +409,89 @@ export default function Messenger() {
 
     const [filterTag, setFilterTag] = useState("");
 
+    const handleSaveBackground = async () => {
+        if (!channelId) return;
+        try {
+            console.log(backgroundColor)
+            await setBackgroundDm({
+                dm_id: channelId,
+                couleur: backgroundColor
+            }, user.token);
+            console.info("[DM] Background sauvegardé");
+        } catch (err) {
+            console.error("[DM] Erreur sauvegarde background:", err);
+        }
+    };
+
+    useEffect(() => {
+        if (!users.length || !user.token) return;
+
+        let cancelled = false;
+
+        const loadPictures = async () => {
+            const map = {};
+            for (const u of users) {
+                try {
+                    const res = await getUserProfilePicture(u.id, user.token);
+                    map[u.id] = res?.data?.photo_url ?? null;
+                } catch (e) {
+                    console.warn("[DM] erreur chargement photo user", u.id, e);
+                }
+            }
+            if (!cancelled) setProfilePictures(map);
+        };
+
+        loadPictures();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [users, user.token]);
 
     return (
         <div style={{display: "flex", height: "100vh"}}>
             <aside style={{width: "250px", borderRight: "1px solid #ccc", padding: "1rem"}}>
                 <h2>{t("contacts")}</h2>
-                {userDMs.map(dm => (
+                {userDMs.map((dm) => (
                     <div
                         key={dm.id}
                         style={{
                             padding: "0.5rem",
                             cursor: "pointer",
-                            border: selectedUserId === dm.otherUser.id ? "1px solid #ccc" : "transparent",
+                            border:
+                                selectedUserId === dm.otherUser.id
+                                    ? "1px solid #ccc"
+                                    : "transparent",
                             display: "flex",
                             alignItems: "center",
-                            gap: "0.5rem"
+                            gap: "0.5rem",
                         }}
                         onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
+                        <div
+                            style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: "50%",
+                                overflow: "hidden",
+                                backgroundColor: "#e5e7eb",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: "0.9rem",
+                                fontWeight: 600,
+                            }}
+                        >
+                            {profilePictures[dm.otherUser.id] ? (
+                                <img
+                                    src={profilePictures[dm.otherUser.id]}
+                                    alt={dm.otherUser.name}
+                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                />
+                            ) : (
+                                <span>{dm.otherUser.name?.[0]?.toUpperCase?.() ?? "?"}</span>
+                            )}
+                        </div>
                         <div>
                             <div>{dm.otherUser.name}</div>
                             <div style={{fontSize: "0.8rem", color: "gray"}}>
@@ -402,37 +503,91 @@ export default function Messenger() {
             </aside>
 
             <main style={{flex: 1, display: "flex", flexDirection: "column"}}>
-                <header style={{
-                    padding: "1rem",
-                    borderBottom: "1px solid #ccc",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center"
-                }}>
+                <header
+                    style={{
+                        padding: "1rem",
+                        borderBottom: "1px solid #ccc",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "1rem",
+                    }}
+                >
                     <div>
-                        {getUserById(selectedUserId)?.name} {getUserById(selectedUserId)?.estOnline ? "🟢" : "⚪"}
+                        {getUserById(selectedUserId)?.name}{" "}
+                        {getUserById(selectedUserId)?.estOnline ? "🟢" : "⚪"}
                     </div>
-                    <div>
-                        <select
-                            value={filterTag}
-                            onChange={(e) => setFilterTag(e.target.value)}
-                            style={{
-                                padding: "0.3rem",
-                                borderRadius: "4px",
-                            }}
-                        >
-                            <option value="">-- {t("select_a_tag")} --</option>
-                            {TAGS.map((tag) => (
-                                <option key={tag} value={tag}>
-                                    {tag}
-                                </option>
-                            ))}
-                        </select>
+
+                    <div style={{display: "flex", alignItems: "center", gap: "1rem"}}>
+                        <div style={{display: "flex", alignItems: "center", gap: "0.4rem"}}>
+                            <input
+                                id="dm-bg-color"
+                                type="color"
+                                value={backgroundColor}
+                                onChange={(e) => setBackgroundColor(e.target.value)}
+                                disabled={!channelId}
+                                style={{
+                                    width: 28,
+                                    height: 28,
+                                    border: "none",
+                                    padding: 0,
+                                    cursor:
+                                        !channelId
+                                            ? "default"
+                                            : "pointer",
+                                    borderRadius: 6,
+                                    background: "transparent",
+                                }}
+                            />
+
+                            <button
+                                type="button"
+                                onClick={handleSaveBackground}
+                                disabled={!channelId}
+                                style={{
+                                    padding: "0.25rem 0.6rem",
+                                    borderRadius: 6,
+                                    border: "1px solid #ccc",
+                                    fontSize: "0.8rem",
+                                    cursor:
+                                        !channelId
+                                            ? "default"
+                                            : "pointer",
+                                }}
+                            >
+                                {t("save")}
+                            </button>
+                        </div>
+
+                        <div>
+                            <select
+                                value={filterTag}
+                                onChange={(e) => setFilterTag(e.target.value)}
+                                style={{
+                                    padding: "0.3rem",
+                                    borderRadius: "4px",
+                                }}
+                            >
+                                <option value="">-- {t("select_a_tag")} --</option>
+                                {TAGS.map((tag) => (
+                                    <option key={tag} value={tag}>
+                                        {tag}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
                 </header>
 
-                <div style={{flex: 1, padding: "1rem", overflowY: "auto"}}>
-                    {currentDMView.messages.map(m => (
+                <div
+                    style={{
+                        flex: 1,
+                        padding: "1rem",
+                        overflowY: "auto",
+                        backgroundColor: backgroundColor,
+                    }}
+                >
+                    {currentDMView.messages.map((m) => (
                         <MessageWithTag
                             key={m.id}
                             message={m}
@@ -441,7 +596,7 @@ export default function Messenger() {
                             filterTag={filterTag}
                         />
                     ))}
-                    <div ref={messagesEndRef}/>
+                    <div ref={messagesEndRef} />
 
                     {typingUser &&
                         String(typingUser) === String(selectedUserId) && (
@@ -451,13 +606,18 @@ export default function Messenger() {
                         )}
                 </div>
 
-                <div style={{display: "flex", borderTop: "1px solid #ccc", padding: "0.5rem"}}>
+                <div
+                    style={{
+                        display: "flex",
+                        borderTop: "1px solid #ccc",
+                        padding: "0.5rem",
+                    }}
+                >
                     <input
                         style={{flex: 1, padding: "0.5rem"}}
                         value={text}
                         onChange={(e) => {
                             setText(e.target.value);
-
 
                             if (!isTyping) {
                                 setIsTyping(true);
@@ -468,7 +628,7 @@ export default function Messenger() {
                             typingTimeoutRef.current = setTimeout(() => {
                                 setIsTyping(false);
                                 notifyTyping(false);
-                            }, 2000); // 2-second delay
+                            }, 2000);
                         }}
                         onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -477,7 +637,7 @@ export default function Messenger() {
                                 notifyTyping(false);
                             }
                         }}
-                        placeholder={t('écrireMessage')}
+                        placeholder={t("écrireMessage")}
                     />
                     <button
                         onClick={() => {
@@ -487,7 +647,7 @@ export default function Messenger() {
                         }}
                         style={{marginLeft: "0.5rem"}}
                     >
-                        {t('send')}
+                        {t("send")}
                     </button>
                 </div>
             </main>

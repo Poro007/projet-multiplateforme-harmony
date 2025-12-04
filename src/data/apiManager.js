@@ -413,3 +413,110 @@ export function destroyTag(message_id, token) {
     })
         .then((response) => response.data);
 }
+
+export async function setBackgroundDm(payload, token) {
+    return axios.post(`${apiBaseUrl}/backgroundDm/`, payload, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * retourne les dms selon le id du user
+ * @param dmId
+ * @param token
+ * @returns {Promise<axios.AxiosResponse<any>>}
+ */
+export async function getBackgroundDm(dmId, token) {
+    return axios.get(`${apiBaseUrl}/backgroundDm/${dmId}`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+        .then((response) => response.data);
+}
+
+/**
+ * Récupère la liste des amis acceptés de l'utilisateur
+ * @param token - token d'authentification
+ * @returns {Promise<Array>}
+ */
+export function getFriends(token) {
+    return axios.get(`${apiBaseUrl}/friends/`, {
+        headers: { Authorization: `Bearer ${token}` },
+    }).then(res => res.data);
+}
+
+/**
+ * Récupère les demandes d'amis en attente
+ * @param token
+ * @returns {Promise<Array>}
+ */
+export function getPendingFriendRequests(token) {
+    return axios.get(`${apiBaseUrl}/friends/requests`, {
+        headers: { Authorization: `Bearer ${token}` },
+    }).then(res => res.data);
+}
+
+/**
+ * Envoie une demande d'ami
+ * @param receiverId
+ * @param token
+ * @returns {Promise<Object>}
+ */
+export function sendFriendRequest(receiverId, token) {
+    return axios.post(`${apiBaseUrl}/friends/send`, { receiver_id: receiverId }, {
+        headers: { Authorization: `Bearer ${token}` },
+    }).then(res => res.data);
+}
+
+/**
+ * Accepte une demande d'ami
+ * @param requestId
+ * @param token
+ * @returns {Promise<Object>}
+ */
+export function acceptFriendRequest(requestId, token) {
+    return axios.put(`${apiBaseUrl}/friends/accept/${requestId}`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+    }).then(res => res.data);
+}
+
+/**
+ * Refuse une demande d'ami
+ * @param requestId
+ * @param token
+ * @returns {Promise<Object>}
+ */
+export function declineFriendRequest(requestId, token) {
+    return axios.put(`${apiBaseUrl}/friends/decline/${requestId}`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+    }).then(res => res.data);
+}
+
+/**
+ * Récupère les demandes d'amis en attente que l'utilisateur a ENVOYÉES
+ * @param token
+ * @returns {Promise<Array>}
+ */
+export function getSentPendingRequests(token) {
+    return axios.get(`${apiBaseUrl}/friends/sent-requests`, {
+        headers: { Authorization: `Bearer ${token}` },
+    }).then(res => res.data);
+}
+
+export async function getUserProfilePicture(userId, token) {
+    return axios.get(`${apiBaseUrl}/user-profile-picture/${userId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((response) => response.data);
+}
+
+export async function setUserProfilePicture(userId, file, token) {
+    const formData = new FormData();
+    formData.append("user_id", userId);
+    formData.append("photo", file);
+
+    return axios.post(`${apiBaseUrl}/user-profile-picture`, formData, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((response) => response.data);
+}
