@@ -9,6 +9,7 @@ import {
     sendTyping, getOtherUserPublicKey, createMessageDoublons,
     getBackgroundDm,
     setBackgroundDm,
+    getUserProfilePicture,
 } from "../data/apiManager";
 import {UserContext} from "./contexts/UserContext.js";
 import {useConnectionStatus} from "./contexts/connectionContext.jsx";
@@ -44,6 +45,8 @@ export default function Messenger() {
 
     const [backgroundColor, setBackgroundColor] = useState("#ffffff");
     const defaultBackground = "#ffffff";
+
+    const [profilePictures, setProfilePictures] = useState({});
 
     const toArray = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.data) ? x.data : []));
 
@@ -420,6 +423,31 @@ export default function Messenger() {
         }
     };
 
+    useEffect(() => {
+        if (!users.length || !user.token) return;
+
+        let cancelled = false;
+
+        const loadPictures = async () => {
+            const map = {};
+            for (const u of users) {
+                try {
+                    const res = await getUserProfilePicture(u.id, user.token);
+                    map[u.id] = res?.data?.photo_url ?? null;
+                } catch (e) {
+                    console.warn("[DM] erreur chargement photo user", u.id, e);
+                }
+            }
+            if (!cancelled) setProfilePictures(map);
+        };
+
+        loadPictures();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [users, user.token]);
+
     return (
         <div style={{display: "flex", height: "100vh"}}>
             <aside style={{width: "250px", borderRight: "1px solid #ccc", padding: "1rem"}}>
@@ -440,6 +468,30 @@ export default function Messenger() {
                         }}
                         onClick={() => setSelectedUserId(dm.otherUser.id)}
                     >
+                        <div
+                            style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: "50%",
+                                overflow: "hidden",
+                                backgroundColor: "#e5e7eb",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: "0.9rem",
+                                fontWeight: 600,
+                            }}
+                        >
+                            {profilePictures[dm.otherUser.id] ? (
+                                <img
+                                    src={profilePictures[dm.otherUser.id]}
+                                    alt={dm.otherUser.name}
+                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                />
+                            ) : (
+                                <span>{dm.otherUser.name?.[0]?.toUpperCase?.() ?? "?"}</span>
+                            )}
+                        </div>
                         <div>
                             <div>{dm.otherUser.name}</div>
                             <div style={{fontSize: "0.8rem", color: "gray"}}>
