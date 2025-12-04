@@ -502,3 +502,21 @@ export function getSentPendingRequests(token) {
         headers: { Authorization: `Bearer ${token}` },
     }).then(res => res.data);
 }
+
+export async function getUserProfilePicture(userId, token) {
+    return axios.get(`${apiBaseUrl}/user-profile-picture/${userId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((response) => response.data);
+}
+
+export async function setUserProfilePicture(userId, file, token) {
+    const formData = new FormData();
+    formData.append("user_id", userId);
+    formData.append("photo", file);
+
+    return axios.post(`${apiBaseUrl}/user-profile-picture`, formData, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((response) => response.data);
+}
