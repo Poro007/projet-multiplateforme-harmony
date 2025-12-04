@@ -109,6 +109,7 @@ function BarreDeNavigation({ session, onLogout }) {
                     <Nav.Link as={NavLink} to='salons'>{t('salons')}</Nav.Link>
                     <Nav.Link as={NavLink} to='messages-privés'>{t('DM')}</Nav.Link>
                     <Nav.Link as={NavLink} to='profil'>{t('profil')}</Nav.Link>
+                    <Nav.Link as={NavLink} to='amis'>{t('amis')}</Nav.Link>
 
                     {session?.loggedIn ? (
                         <Nav.Link onClick={handleClickLogout}>{t('deconnexion')}</Nav.Link>
